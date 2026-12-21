@@ -101,7 +101,7 @@ export function EcranAnalyse({ sousEnsembleId }: { sousEnsembleId: string }) {
 
         <div className="cotations">
           <CarteCotation
-            titre="Cotation initiale"
+            titre="COTATION RISQUE BRUT"
             ref_={ref}
             cotation={an.initiale}
             resultat={initiale}
@@ -116,15 +116,22 @@ export function EcranAnalyse({ sousEnsembleId }: { sousEnsembleId: string }) {
             }
           />
           <CarteCotation
-            titre="Cotation après mesures de protection"
+            titre="COTATION RISQUE RÉSIDUEL"
             ref_={ref}
             cotation={an.apres}
             resultat={apres}
             onChange={(c) => maj((x) => (x.apres = c))}
-            plInitial={initiale.pl}
+            plBrut={initiale.pl}
             actions={
-              <button className="discret" title="Partir de la cotation initiale" onClick={() => maj((x) => (x.apres = structuredClone(x.initiale)))}>
-                Copier l'initiale
+              <button
+                className="discret"
+                title="Reprendre les choix de la cotation du risque brut, puis ajuster"
+                onClick={() => {
+                  const copie: Cotation = JSON.parse(JSON.stringify(an.initiale));
+                  maj((x) => (x.apres = copie));
+                }}
+              >
+                Copier le risque brut
               </button>
             }
           />
@@ -206,6 +213,18 @@ function EvenementsRedoutes({ an, maj }: { an: Analyse; maj: (fn: (an: Analyse) 
   );
 }
 
+function Critere({ lettre, titre, code, children }: { lettre: string; titre: string; code: string | null; children: React.ReactNode }) {
+  return (
+    <fieldset className="critere">
+      <legend>
+        <span className="critere-lettre">{lettre}</span> {titre}
+        <span className={code ? 'critere-code' : 'critere-code critere-vide'}>{code ?? '?'}</span>
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
 function CarteCotation({
   titre,
   ref_: ref,
@@ -215,7 +234,7 @@ function CarteCotation({
   forceP,
   justification,
   onForceP,
-  plInitial,
+  plBrut,
   actions,
 }: {
   titre: string;
@@ -226,7 +245,7 @@ function CarteCotation({
   forceP?: 'P1' | 'P2' | null;
   justification?: string;
   onForceP?: (p: 'P1' | 'P2' | null, justification: string) => void;
-  plInitial?: string | null;
+  plBrut?: string | null;
   actions?: React.ReactNode;
 }) {
   const ligne = (label: string, el: React.ReactNode) => (
@@ -236,6 +255,7 @@ function CarteCotation({
     </label>
   );
   const avec = (patch: Partial<Cotation>) => onChange({ ...cotation, ...patch });
+  const brut = Boolean(onForceP);
 
   return (
     <div className="carte-cotation">
@@ -243,74 +263,130 @@ function CarteCotation({
         <h3>{titre}</h3>
         {actions}
       </div>
-      {ligne('Gravité', <Choix valeur={cotation.gravite} options={ref.gravites} onChange={(v) => avec({ gravite: v })} />)}
-      {ligne('Fréquence', <Choix valeur={cotation.frequence} options={ref.frequences} onChange={(v) => avec({ frequence: v })} />)}
-      {ref.facteurs.map((f, i) =>
-        ligne(
-          f.nom,
-          <Choix
-            key={f.id}
-            valeur={cotation.evitement[i] ?? null}
-            options={f.options}
-            onChange={(v) => {
-              const ev = [...cotation.evitement];
-              ev[i] = v;
-              avec({ evitement: ev });
-            }}
-          />,
-        ),
-      )}
-      {ligne('Exposition', <Choix valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
+
+      <Critere lettre="S" titre="SÉVÉRITÉ" code={resultat.s}>
+        {ligne('Gravité', <Choix valeur={cotation.gravite} options={ref.gravites} onChange={(v) => avec({ gravite: v })} />)}
+      </Critere>
+
+      <Critere lettre="F" titre="FRÉQUENCE" code={resultat.f}>
+        {ligne('Fréquence', <Choix valeur={cotation.frequence} options={ref.frequences} onChange={(v) => avec({ frequence: v })} />)}
+        {ligne('Exposition', <Choix valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
+      </Critere>
+
+      <Critere lettre="P" titre="PROBABILITÉ / ÉVITEMENT" code={resultat.p ? `${resultat.p}${forceP ? ' (forcé)' : ''}` : null}>
+        {ref.facteurs.map((f, i) =>
+          ligne(
+            f.nom,
+            <Choix
+              key={f.id}
+              valeur={cotation.evitement[i] ?? null}
+              options={f.options}
+              onChange={(v) => {
+                const ev = [...cotation.evitement];
+                ev[i] = v;
+                avec({ evitement: ev });
+              }}
+            />,
+          ),
+        )}
+        {onForceP && (
+          <>
+            {ligne(
+              'P retenu',
+              <select value={forceP ?? ''} onChange={(e) => onForceP((e.target.value || null) as 'P1' | 'P2' | null, justification ?? '')}>
+                <option value="">Calculé ({resultat.pCalcule ?? '?'})</option>
+                <option value="P1">Forcer P1</option>
+                <option value="P2">Forcer P2</option>
+              </select>,
+            )}
+            {forceP && (
+              <input
+                className={justification?.trim() ? undefined : 'a-completer'}
+                value={justification ?? ''}
+                placeholder="Justification du forçage (obligatoire, reprise dans le rapport)"
+                onChange={(e) => onForceP(forceP, e.target.value)}
+              />
+            )}
+          </>
+        )}
+      </Critere>
 
       <div className="resultat">
-        <div>
-          <span className="resultat-label">HRN</span>
-          <Pastille niveau={resultat.niveau} hrn={resultat.hrn} />
-        </div>
-        {onForceP ? (
-          <>
-            <div>
-              <span className="resultat-label">S · F · P</span>
-              <strong>
-                {resultat.s ?? '?'} · {resultat.f ?? '?'} · {resultat.p ?? '?'}
-                {forceP && <em className="force"> (forcé)</em>}
-              </strong>
-            </div>
+        <div className="resultat-valeurs">
+          <div>
+            <span className="resultat-label">HRN</span>
+            <Pastille niveau={resultat.niveau} hrn={resultat.hrn} />
+          </div>
+          {brut ? (
             <div>
               <span className="resultat-label">PLr · SIL</span>
               <strong>
                 {resultat.pl ?? '?'} · {resultat.sil ?? '?'}
               </strong>
             </div>
-          </>
-        ) : (
-          <div>
-            <span className="resultat-label">PLr</span>
-            <strong title="Le PLr reste celui de la cotation initiale">{plInitial ?? '?'} (initial)</strong>
-          </div>
-        )}
-      </div>
-
-      {onForceP && (
-        <div className="force-p">
-          <label className="cot-ligne">
-            <span>P</span>
-            <select value={forceP ?? ''} onChange={(e) => onForceP((e.target.value || null) as 'P1' | 'P2' | null, justification ?? '')}>
-              <option value="">Calculé ({resultat.pCalcule ?? '?'})</option>
-              <option value="P1">Forcer P1</option>
-              <option value="P2">Forcer P2</option>
-            </select>
-          </label>
-          {forceP && (
-            <input
-              className={justification?.trim() ? undefined : 'a-completer'}
-              value={justification ?? ''}
-              placeholder="Justification du forçage (obligatoire, reprise dans le rapport)"
-              onChange={(e) => onForceP(forceP, e.target.value)}
-            />
+          ) : (
+            <div>
+              <span className="resultat-label">PLr</span>
+              <strong title="Le PLr reste celui de la cotation du risque brut">{plBrut ?? '?'} (risque brut)</strong>
+            </div>
           )}
         </div>
-      )}
+        {brut && <GraphePL s={resultat.s} f={resultat.f} p={resultat.p} />}
+      </div>
     </div>
+  );
+}
+
+/** Graphe de risque S, F, P → PLr (a à e), le chemin retenu en couleur. */
+function GraphePL({ s, f, p }: { s: string | null; f: string | null; p: string | null }) {
+  const yS = { S1: 40, S2: 120 } as const;
+  const yF = (sv: 'S1' | 'S2', fv: 'F1' | 'F2') => yS[sv] + (fv === 'F1' ? -20 : 20);
+  const yP = (sv: 'S1' | 'S2', fv: 'F1' | 'F2', pv: 'P1' | 'P2') => yF(sv, fv) + (pv === 'P1' ? -8 : 8);
+  const lettre: Record<string, string> = { S1F1P1: 'a', S1F1P2: 'b', S1F2P1: 'b', S1F2P2: 'c', S2F1P1: 'c', S2F1P2: 'd', S2F2P1: 'd', S2F2P2: 'e' };
+  const yL: Record<string, number> = { a: 16, b: 48, c: 80, d: 112, e: 144 };
+  const actif = s && f && p ? `${s}${f}${p}` : null;
+  const traits: { d: string; on: boolean; key: string }[] = [];
+  const noeuds: { x: number; y: number; t: string; on: boolean; key: string }[] = [];
+  for (const sv of ['S1', 'S2'] as const) {
+    const onS = s === sv;
+    traits.push({ key: sv, d: `M18 80 H30 V${yS[sv]} H44`, on: onS });
+    noeuds.push({ key: sv, x: 56, y: yS[sv], t: sv, on: onS });
+    for (const fv of ['F1', 'F2'] as const) {
+      const onF = onS && f === fv;
+      traits.push({ key: sv + fv, d: `M68 ${yS[sv]} H80 V${yF(sv, fv)} H94`, on: onF });
+      noeuds.push({ key: sv + fv, x: 106, y: yF(sv, fv), t: fv, on: onF });
+      for (const pv of ['P1', 'P2'] as const) {
+        const onP = onF && p === pv;
+        const l = lettre[sv + fv + pv];
+        traits.push({ key: sv + fv + pv, d: `M118 ${yF(sv, fv)} H128 V${yP(sv, fv, pv)} H142`, on: onP });
+        noeuds.push({ key: sv + fv + pv, x: 154, y: yP(sv, fv, pv), t: pv, on: onP });
+        traits.push({ key: sv + fv + pv + 'l', d: `M166 ${yP(sv, fv, pv)} L236 ${yL[l]}`, on: onP });
+      }
+    }
+  }
+  const lActive = actif ? lettre[actif] : null;
+  return (
+    <svg className="graphe-pl" viewBox="0 0 280 160" role="img" aria-label={`Graphe de risque : ${actif ?? 'incomplet'}`}>
+      <circle cx="12" cy="80" r="6" className="gp-depart" />
+      {traits.map((t) => (
+        <path key={t.key} d={t.d} className={t.on ? 'gp-trait gp-on' : 'gp-trait'} />
+      ))}
+      {noeuds.map((n) => (
+        <g key={n.key}>
+          <rect x={n.x - 12} y={n.y - 6} width="24" height="12" rx="2" className={n.on ? 'gp-noeud gp-on' : 'gp-noeud'} />
+          <text x={n.x} y={n.y + 3.5} textAnchor="middle" className="gp-texte">
+            {n.t}
+          </text>
+        </g>
+      ))}
+      {Object.entries(yL).map(([l, y]) => (
+        <g key={l}>
+          <rect x="238" y={y - 12} width="34" height="24" rx="3" className={l === lActive ? 'gp-pl gp-pl-on' : 'gp-pl'} />
+          <text x="255" y={y + 5} textAnchor="middle" className="gp-pl-texte">
+            {l}
+          </text>
+        </g>
+      ))}
+    </svg>
   );
 }

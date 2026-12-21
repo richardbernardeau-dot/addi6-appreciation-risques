@@ -22,9 +22,9 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string) => 
   for (const l of lignes) {
     const nom = `${l.se.nom} – tâche ${l.n.tache} « ${l.t.libelle || 'sans nom'} »`;
     if (!l.t.libelle.trim()) alertes.push(`${nom} : libellé de tâche vide.`);
-    if (!l.ini.complete) alertes.push(`${nom} : cotation initiale incomplète.`);
-    if (l.ini.complete && !l.res.complete) alertes.push(`${nom} : cotation après mesures non faite.`);
-    if (l.ini.hrn !== null && l.res.hrn !== null && l.res.hrn > l.ini.hrn) alertes.push(`${nom} : HRN résiduel plus élevé que l'initial.`);
+    if (!l.ini.complete) alertes.push(`${nom} : cotation du risque brut incomplète.`);
+    if (l.ini.complete && !l.res.complete) alertes.push(`${nom} : cotation du risque résiduel non faite.`);
+    if (l.ini.hrn !== null && l.res.hrn !== null && l.res.hrn > l.ini.hrn) alertes.push(`${nom} : HRN résiduel plus élevé que le HRN brut.`);
     if (l.t.analyse.evenements.length === 0) alertes.push(`${nom} : aucun événement redouté.`);
     if (l.t.analyse.forceP && !l.t.analyse.justificationForceP.trim()) alertes.push(`${nom} : P forcé sans justification.`);
   }
@@ -41,7 +41,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string) => 
               <th>Sous-ensemble</th>
               <th>Opération</th>
               <th>Tâche</th>
-              <th>HRN initial</th>
+              <th>HRN brut</th>
               <th>PLr</th>
               <th>HRN résiduel</th>
             </tr>

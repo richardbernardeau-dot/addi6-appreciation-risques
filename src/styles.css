@@ -120,8 +120,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--bleu-clair)
 .cot-ligne > span { font-weight: 600; color: var(--gris); }
 .cot-ligne select { font-size: 12px; text-overflow: ellipsis; }
 .mesures { display: flex; flex-direction: column; gap: 10px; }
-.resultat { display: flex; flex-wrap: wrap; gap: 12px 20px; padding-top: 8px; border-top: 1px solid var(--bord); margin-top: 4px; }
-.resultat > div { display: flex; flex-direction: column; gap: 2px; }
+.resultat { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--bord); margin-top: 4px; }
+.resultat-valeurs { display: flex; flex-direction: column; gap: 10px; }
+.resultat-valeurs > div { display: flex; flex-direction: column; gap: 2px; }
+.critere { border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; background: white; }
+.critere legend { font-size: 12px; font-weight: 700; color: var(--bleu); padding: 0 4px; display: flex; align-items: center; gap: 6px; }
+.critere-lettre { display: inline-flex; width: 20px; height: 20px; border-radius: 4px; background: var(--bleu); color: white; align-items: center; justify-content: center; }
+.critere-code { background: #f6c400; color: #1f2933; border-radius: 4px; padding: 1px 6px; }
+.critere-vide { background: #eef0f3; color: var(--gris); }
+.graphe-pl { width: 250px; height: auto; flex: none; }
+.gp-depart { fill: #f6c400; stroke: #1f2933; stroke-width: 1; }
+.gp-trait { fill: none; stroke: #c4cad2; stroke-width: 1.2; }
+.gp-trait.gp-on { stroke: var(--bleu); stroke-width: 2.4; }
+.gp-noeud { fill: white; stroke: #c4cad2; }
+.gp-noeud.gp-on { fill: var(--bleu-clair); stroke: var(--bleu); stroke-width: 1.5; }
+.gp-texte { font-size: 8px; font-weight: 600; fill: #1f2933; }
+.gp-pl { fill: #fdf3c4; stroke: #d6b400; }
+.gp-pl-on { fill: #f6c400; stroke: #1f2933; stroke-width: 2; }
+.gp-pl-texte { font-size: 14px; font-weight: 700; fill: #1f2933; }
 .resultat-label { font-size: 11px; color: var(--gris); }
 .force { color: #b45309; font-weight: 400; }
 .force-p { display: flex; flex-direction: column; gap: 6px; }
