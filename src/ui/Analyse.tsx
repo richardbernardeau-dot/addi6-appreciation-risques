@@ -343,7 +343,8 @@ function GraphePL({ s, f, p }: { s: string | null; f: string | null; p: string |
   const yF = (sv: 'S1' | 'S2', fv: 'F1' | 'F2') => yS[sv] + (fv === 'F1' ? -20 : 20);
   const yP = (sv: 'S1' | 'S2', fv: 'F1' | 'F2', pv: 'P1' | 'P2') => yF(sv, fv) + (pv === 'P1' ? -8 : 8);
   const lettre: Record<string, string> = { S1F1P1: 'a', S1F1P2: 'b', S1F2P1: 'b', S1F2P2: 'c', S2F1P1: 'c', S2F1P2: 'd', S2F2P1: 'd', S2F2P2: 'e' };
-  const yL: Record<string, number> = { a: 16, b: 48, c: 80, d: 112, e: 144 };
+  const yL: Record<string, number> = { a: 30, b: 58, c: 86, d: 114, e: 142 };
+  const couleur: Record<string, string> = { a: '#9fdc7c', b: '#c3e07e', c: '#dcd98a', d: '#f2b97c', e: '#f0906a' };
   const actif = s && f && p ? `${s}${f}${p}` : null;
   const traits: { d: string; on: boolean; key: string }[] = [];
   const noeuds: { x: number; y: number; t: string; on: boolean; key: string }[] = [];
@@ -360,13 +361,13 @@ function GraphePL({ s, f, p }: { s: string | null; f: string | null; p: string |
         const l = lettre[sv + fv + pv];
         traits.push({ key: sv + fv + pv, d: `M118 ${yF(sv, fv)} H128 V${yP(sv, fv, pv)} H142`, on: onP });
         noeuds.push({ key: sv + fv + pv, x: 154, y: yP(sv, fv, pv), t: pv, on: onP });
-        traits.push({ key: sv + fv + pv + 'l', d: `M166 ${yP(sv, fv, pv)} L236 ${yL[l]}`, on: onP });
+        traits.push({ key: sv + fv + pv + 'l', d: `M166 ${yP(sv, fv, pv)} L230 ${yL[l]}`, on: onP });
       }
     }
   }
   const lActive = actif ? lettre[actif] : null;
   return (
-    <svg className="graphe-pl" viewBox="0 0 280 160" role="img" aria-label={`Graphe de risque : ${actif ?? 'incomplet'}`}>
+    <svg className="graphe-pl" viewBox="0 0 345 162" role="img" aria-label={`Graphe de risque : ${actif ?? 'incomplet'}`}>
       <circle cx="12" cy="80" r="6" className="gp-depart" />
       {traits.map((t) => (
         <path key={t.key} d={t.d} className={t.on ? 'gp-trait gp-on' : 'gp-trait'} />
@@ -379,14 +380,25 @@ function GraphePL({ s, f, p }: { s: string | null; f: string | null; p: string |
           </text>
         </g>
       ))}
+      <text x="252" y="11" textAnchor="middle" className="gp-titre">
+        PLr
+      </text>
       {Object.entries(yL).map(([l, y]) => (
         <g key={l}>
-          <rect x="238" y={y - 12} width="34" height="24" rx="3" className={l === lActive ? 'gp-pl gp-pl-on' : 'gp-pl'} />
-          <text x="255" y={y + 5} textAnchor="middle" className="gp-pl-texte">
+          <rect x="232" y={y - 14} width="40" height="28" fill={couleur[l]} className={l === lActive ? 'gp-pl gp-pl-on' : 'gp-pl'} />
+          <text x="252" y={y + 5} textAnchor="middle" className={l === lActive ? 'gp-pl-texte gp-pl-texte-on' : 'gp-pl-texte'}>
             {l}
           </text>
         </g>
       ))}
+      {lActive && <rect x="232" y={yL[lActive] - 14} width="40" height="28" className="gp-pl-cadre" />}
+      <polygon points="282,18 296,18 289,154" className="gp-echelle" />
+      <text x="300" y="26" className="gp-echelle-texte">
+        Faible
+      </text>
+      <text x="300" y="152" className="gp-echelle-texte">
+        Élevé
+      </text>
     </svg>
   );
 }
