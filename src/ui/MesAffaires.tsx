@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BoutonTheme } from './BoutonTheme';
 import { nouvelleAffaire } from '../model/affaire';
 import { useAffaire } from '../state';
 import { lireRecents, ouvrirFichier, ouvrirRecent, peutOuvrirRecents } from '../storage/fichier';
@@ -22,6 +23,9 @@ export function EcranMesAffaires() {
 
   return (
     <div className="mes-affaires">
+      <div className="theme-coin">
+        <BoutonTheme />
+      </div>
       <img src="/logo-addi6.png" alt="ADDI6" className="logo-grand" />
       <h1>Appréciation des risques EN ISO 12100</h1>
 

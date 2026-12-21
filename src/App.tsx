@@ -11,6 +11,7 @@ import { EcranSynthese } from './ui/Synthese';
 import { EcranTaches } from './ui/Taches';
 import { DialogueNouvelleVersion } from './ui/NouvelleVersion';
 import { demander } from './ui/demander';
+import { BoutonTheme } from './ui/BoutonTheme';
 
 type Vue = { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' } | { ecran: 'analyse'; sousEnsembleId: string };
 
@@ -46,6 +47,7 @@ export function App() {
           </span>
         </div>
         <div className="barre-actions">
+          <BoutonTheme />
           <span className={modifie ? 'etat etat-modifie' : 'etat'}>{modifie ? 'Modifications non enregistrées' : 'Enregistré'}</span>
           <button className="principal" onClick={() => void enregistrer()} title="Ctrl+S">
             Enregistrer
