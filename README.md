@@ -34,7 +34,8 @@ npm run tauri build
 ```
 
 L'installateur Windows est fabriqué par GitHub Actions (workflow « Installateur Windows ») :
-artefact `installateur-windows` dans l'onglet Actions, ou version publiée dans Releases pour une étiquette `v*`.
+version publiée dans l'onglet Releases à chaque envoi sur main (numéro de `src-tauri/tauri.conf.json`),
+et artefact `installateur-windows` dans l'onglet Actions.
 
 ## Lots
 

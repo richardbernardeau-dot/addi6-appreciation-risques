@@ -2,7 +2,8 @@ name: Installateur Windows
 
 # Fabrique l'installateur Windows (.exe) :
 # - à chaque envoi sur main et sur demande : en « artefact » téléchargeable depuis l'onglet Actions ;
-# - pour une étiquette v* (ex. v0.1.0) : en version publiée dans l'onglet Releases du dépôt.
+# - à chaque envoi sur main : en version publiée dans l'onglet Releases du dépôt,
+#   sous le numéro de version de src-tauri/tauri.conf.json (v0.1.0, v0.2.0…).
 
 on:
   push:
@@ -45,8 +46,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          releaseName: 'ADDI6 Appréciation des risques ${{ github.ref_name }}'
+          tagName: ${{ github.event_name != 'pull_request' && 'v__VERSION__' || '' }}
+          releaseName: 'ADDI6 Appréciation des risques v__VERSION__'
           releaseBody: 'Installateur Windows : télécharger le fichier .exe ci-dessous et le lancer.'
           releaseDraft: false
       - uses: actions/upload-artifact@v4
