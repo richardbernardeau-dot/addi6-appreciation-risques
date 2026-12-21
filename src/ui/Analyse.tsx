@@ -270,7 +270,6 @@ function CarteCotation({
 
       <Critere lettre="F" titre="FRÉQUENCE" code={resultat.f}>
         {ligne('Fréquence', <Choix valeur={cotation.frequence} options={ref.frequences} onChange={(v) => avec({ frequence: v })} />)}
-        {ligne('Exposition', <Choix valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
       </Critere>
 
       <Critere lettre="P" titre="PROBABILITÉ / ÉVITEMENT" code={resultat.p ? `${resultat.p}${forceP ? ' (forcé)' : ''}` : null}>
@@ -310,6 +309,11 @@ function CarteCotation({
           </>
         )}
       </Critere>
+
+      <fieldset className="critere critere-hrn">
+        <legend>EXPOSITION (calcul du HRN uniquement)</legend>
+        {ligne('Exposition', <Choix valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
+      </fieldset>
 
       <div className="resultat">
         <div className="resultat-valeurs">
