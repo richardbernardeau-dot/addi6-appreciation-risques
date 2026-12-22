@@ -122,3 +122,32 @@ export function propositions(base: BaseRetex, cible: { machine: string; operatio
     .sort((a, b) => b.score - a.score)
     .slice(0, max);
 }
+
+// ---------- Versement de toute l'affaire ----------
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Noms à ne pas verser : client ou fournisseur, site, n° d'affaire (et leurs mots significatifs). */
+export function termesSensibles(a: Affaire): string[] {
+  const i = a.identification;
+  const res = new Set<string>();
+  for (const v of [i.client, i.site, i.numeroAffaire]) {
+    const t = (v ?? '').trim();
+    if (t.length < 3 || t === '?') continue;
+    res.add(t);
+    // « Cognac Larsen » : on cherche aussi « Larsen » seul (mots de 4 lettres et plus).
+    for (const m of t.split(/[\s,;/()-]+/)) if (m.length >= 4 && !/^\d+$/.test(m)) res.add(m);
+  }
+  return [...res];
+}
+
+/** Termes sensibles trouvés dans les textes d'une entrée. */
+export function termesTrouves(e: EntreeRetex, termes: string[]): string[] {
+  const texte = sansAccents([e.machine, e.sousEnsemble, e.operation, e.tache, e.situation, e.evenements.join(' '), e.dispositifs, e.solutionDispositifs, e.mesures, e.solutionMesures].join(' \n '));
+  return termes.filter((t) => new RegExp(`(^|[^a-z0-9])${sansAccents(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(texte));
+}
+
+/** Une tâche a-t-elle quelque chose à transmettre (au moins une situation, un événement ou une mesure) ? */
+export function tacheUtile(t: Tache): boolean {
+  const an = t.analyse;
+  return Boolean(an.situation.trim() || an.evenements.length || an.dispositifs.trim() || an.mesures.trim());
+}

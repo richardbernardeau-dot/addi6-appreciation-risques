@@ -182,7 +182,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--bleu-clair)
 
 /* Messages et dialogues */
 .message { position: fixed; bottom: 20px; right: 20px; background: var(--texte); color: var(--fond); padding: 10px 16px; border-radius: 8px; max-width: 520px; }
-.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; }
+.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .dialogue { background: var(--surface); border-radius: 10px; padding: 20px; width: 460px; display: flex; flex-direction: column; gap: 12px; }
 .dialogue-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -247,3 +247,11 @@ button.principal { color: #fff; }
 .choix-type { display: flex; gap: 20px; }
 .choix-type label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .version { margin-top: -10px; }
+.dialogue-large { width: min(1100px, 92vw); max-height: 88vh; }
+.liste-recherche { overflow: auto; flex: 1; min-height: 200px; border: 1px solid var(--bord); border-radius: 8px; }
+.liste-recherche tr { cursor: pointer; }
+.ligne-choisie { background: var(--bleu-clair); }
+:root[data-theme='sombre'] .ligne-choisie { background: rgba(80, 140, 220, 0.18); }
+.details-avance { margin-top: 10px; }
+.details-avance summary { cursor: pointer; color: var(--titre); font-weight: 600; margin-bottom: 8px; }
+.bouton-base { margin-top: 10px; width: 100%; }

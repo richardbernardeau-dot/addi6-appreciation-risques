@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { nouvelId, numerotation, tachesDe } from '../model/affaire';
+import { nouvelId, nouvelleTache, numerotation, tachesDe } from '../model/affaire';
+import type { EntreeRetex } from '../model/retex';
+import { DialogueRechercheBase } from './RechercheBase';
 import { calculer, type ResultatCotation } from '../model/cotation';
 import type { Analyse, Cotation, Referentiel } from '../model/types';
 import { useAffaireOuverte } from '../state';
@@ -8,7 +10,7 @@ import { useBaseRetex } from './Retex';
 import { SuggestionsRetex } from './SuggestionsRetex';
 
 export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId: string; tacheInitiale?: string }) {
-  const { affaire, modifier } = useAffaireOuverte();
+  const { affaire, modifier, afficherMessage } = useAffaireOuverte();
   const se = affaire.sousEnsembles.find((s) => s.id === sousEnsembleId)!;
   const taches = tachesDe(affaire, sousEnsembleId);
   const num = numerotation(affaire);
@@ -16,11 +18,54 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
   const tache = taches.find((t) => t.id === choisie) ?? taches[0];
   const ref = affaire.referentiel;
   const { base: baseRetex } = useBaseRetex();
+  const [rechercheOuverte, setRechercheOuverte] = useState(false);
+
+  // Lignes choisies dans la base : chacune devient une nouvelle tâche de ce sous-ensemble (cotation vide).
+  const insererDepuisBase = (entrees: EntreeRetex[]) => {
+    let premiere: string | null = null;
+    modifier((a) => {
+      for (const e of entrees) {
+        const t = nouvelleTache(a, sousEnsembleId, e.operation, e.tache);
+        const an = t.analyse;
+        an.situation = e.situation;
+        an.dispositifs = e.dispositifs;
+        an.solutionDispositifs = e.solutionDispositifs;
+        an.mesures = e.mesures;
+        an.solutionMesures = e.solutionMesures;
+        for (const lib of e.evenements) {
+          let ev = a.referentiel.evenements.find((x) => x.libelle.trim().toLowerCase() === lib.trim().toLowerCase());
+          if (!ev) {
+            ev = { id: nouvelId(), libelle: lib };
+            a.referentiel.evenements.push(ev);
+          }
+          if (!an.evenements.includes(ev.id)) an.evenements.push(ev.id);
+        }
+        a.taches.push(t);
+        premiere ??= t.id;
+      }
+    });
+    setRechercheOuverte(false);
+    if (premiere) setChoisie(premiere);
+    afficherMessage(`${entrees.length} tâche(s) ajoutée(s) depuis ta base : la cotation reste à faire.`);
+  };
+  const dialogueBase = rechercheOuverte && baseRetex && (
+    <DialogueRechercheBase base={baseRetex} sousEnsemble={se.nom} inserer={insererDepuisBase} fermer={() => setRechercheOuverte(false)} />
+  );
+  const boutonBase = (
+    <button className="bouton-base" onClick={() => setRechercheOuverte(true)} title="Chercher dans ta base de retour d'expérience et insérer des lignes comme nouvelles tâches">
+      + Ajouter depuis ma base
+    </button>
+  );
 
   if (!tache) {
     return (
       <Section titre={`Analyse – ${se.nom}`}>
-        <Aide>Aucune tâche pour ce sous-ensemble. Ajoute-les dans « Opérations et tâches » : chaque tâche crée son bloc ici.</Aide>
+        <Aide>
+          Aucune tâche pour ce sous-ensemble. Ajoute-les dans « Opérations et tâches » (chaque tâche crée son bloc ici), ou reprends des lignes
+          de ta base de retour d'expérience.
+        </Aide>
+        {boutonBase}
+        {dialogueBase}
       </Section>
     );
   }
@@ -47,8 +92,10 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
 
   return (
     <div className="analyse">
+      {dialogueBase}
       <aside className="blocs">
         <h2>{se.nom}</h2>
+        {boutonBase}
         {groupes.map((g) => (
           <div key={g.numero} className="blocs-groupe">
             <div className="blocs-operation">

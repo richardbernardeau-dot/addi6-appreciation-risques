@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseVide, propositions, verser, type EntreeRetex } from '../src/model/retex';
+import { baseVide, propositions, termesTrouves, verser, type EntreeRetex } from '../src/model/retex';
 
 const e = (id: string, tache: string, operation = 'REGLAGE', machine = 'Étiqueteuse', origine?: string): EntreeRetex => ({
   id, machine, sousEnsemble: 'X', operation, tache, situation: '', evenements: [], dispositifs: '', solutionDispositifs: '',
@@ -21,5 +21,11 @@ describe('retour d’expérience', () => {
     expect(verser(b, [e('2', 'A modifiée', 'R', 'M', 't1')])).toEqual({ ajoutees: 0, remplacees: 1 });
     expect(b.entrees).toHaveLength(1);
     expect(b.entrees[0]).toMatchObject({ id: '1', tache: 'A modifiée' });
+  });
+
+  it('repère le nom du client ou du site dans les textes, sans accent ni casse', () => {
+    const x = { ...e('1', 'Changer la bobine'), situation: 'Opérateur Société Exemplé près du dérouleur' };
+    expect(termesTrouves(x, ['Société Exemple', 'Exemple', 'PJ1234'])).toEqual(['Société Exemple', 'Exemple']);
+    expect(termesTrouves(e('2', 'Exemplaire unique'), ['Exemple'])).toEqual([]);
   });
 });

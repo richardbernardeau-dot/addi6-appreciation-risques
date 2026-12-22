@@ -50,7 +50,7 @@ export function SuggestionsRetex({ base, tache, maj }: { base: BaseRetex | null;
   return (
     <div className="retex-propositions">
       <button className="retex-titre" onClick={() => setOuvert(!ouvert)}>
-        {ouvert ? '▾' : '▸'} Retour d'expérience : {props.length} bloc(s) proche(s) dans ta base
+        {ouvert ? '▾' : '▸'} Suggestions de ma base : {props.length} ligne(s) proche(s) de cette tâche
       </button>
       {ouvert &&
         props.map(({ entree: e, score }) => (
@@ -60,7 +60,7 @@ export function SuggestionsRetex({ base, tache, maj }: { base: BaseRetex | null;
                 <strong>{e.tache}</strong> · {e.operation} · {e.machine} <span className="petit">({Math.round(score * 100)} % · {e.auteur})</span>
               </span>
               <button onClick={() => reprendre(e)} title="Remplit les champs vides et ajoute les événements ; la cotation reste à faire">
-                Reprendre
+                Reprendre dans cette tâche
               </button>
             </div>
             <div className="retex-details">

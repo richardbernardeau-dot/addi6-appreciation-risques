@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { aujourdhui, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
-import { baseVide, entreeDepuisTache, mots, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
+import { baseVide, entreeDepuisTache, mots, tacheUtile, termesSensibles, termesTrouves, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
 import { lireProfil } from '../model/profil';
 import { useAffaireOuverte } from '../state';
 import { chargerBase, cheminBase, choisirFichierRetex, enregistrerBase, enregistrerFichierRetex } from '../storage/retex';
@@ -28,6 +28,11 @@ export function useBaseRetex() {
   return { base, erreur, enregistrer };
 }
 
+const entreeVide: EntreeRetex = {
+  id: '', machine: '', sousEnsemble: '', operation: '', tache: '', situation: '', evenements: [],
+  dispositifs: '', solutionDispositifs: '', mesures: '', solutionMesures: '', auteur: '', date: '',
+};
+
 const dateFichier = () => aujourdhui().split('-').reverse().join('_');
 
 export function EcranRetex() {
@@ -37,6 +42,7 @@ export function EcranRetex() {
   const [machine, setMachine] = useState(affaire.identification.machine);
   const [coches, setCoches] = useState<Set<string> | null>(null);
   const [brouillons, setBrouillons] = useState<EntreeRetex[] | null>(null);
+  const [tout, setTout] = useState(false);
   const [recherche, setRecherche] = useState('');
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [importees, setImportees] = useState<{ nom: string; entrees: EntreeRetex[]; coches: Set<string> } | null>(null);
@@ -62,19 +68,34 @@ export function EcranRetex() {
 
   if (!base) return <Section titre="Retour d'expérience">Chargement de la base…</Section>;
 
-  const relire = () => {
-    const auteur = lireProfil().redacteur || affaire.identification.redacteur;
-    setBrouillons(taches.filter(({ t }) => cochesEffectives.has(t.id)).map(({ t }) => entreeDepuisTache(affaire, t, machine.trim(), auteur, aujourdhui())));
-  };
+  const termes = termesSensibles(affaire);
+  const utiles = taches.filter(({ t }) => tacheUtile(t));
+  const machineSensible = termesTrouves({ ...entreeVide, machine }, termes);
+  const dejaVersees = utiles.filter(({ t }) => versee(t.id)).length;
+  const aRelire = (brouillons ?? []).filter((b) => termesTrouves(b, termes).length);
 
-  const valider = async () => {
-    if (!brouillons) return;
+  const preparer = async (ids: Set<string>) => {
+    const auteur = lireProfil().redacteur || affaire.identification.redacteur;
+    const bs = taches.filter(({ t }) => ids.has(t.id)).map(({ t }) => entreeDepuisTache(affaire, t, machine.trim(), auteur, aujourdhui()));
+    setTout(false);
+    // Rien à relire : on verse tout de suite.
+    if (!bs.some((b) => termesTrouves(b, termes).length)) await verserBrouillons(bs);
+    else setBrouillons(bs);
+  };
+  const relire = () => void preparer(cochesEffectives);
+  const verserTout = () => void preparer(new Set(utiles.map(({ t }) => t.id)));
+
+  const verserBrouillons = async (bs: EntreeRetex[]) => {
     const b = { ...base, entrees: [...base.entrees] };
-    const r = verser(b, brouillons);
+    const r = verser(b, bs);
     await enregistrer(b);
     setBrouillons(null);
     setCoches(null);
-    afficherMessage(`Base mise à jour : ${r.ajoutees} bloc(s) ajouté(s), ${r.remplacees} remplacé(s).`);
+    afficherMessage(`Base mise à jour : ${r.ajoutees} ligne(s) ajoutée(s), ${r.remplacees} mise(s) à jour. Elles te seront proposées dans tes prochaines analyses.`);
+  };
+
+  const valider = async () => {
+    if (brouillons) await verserBrouillons(brouillons);
   };
 
   const majBrouillon = (i: number, patch: Partial<EntreeRetex>) => setBrouillons((bs) => bs && bs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -125,114 +146,146 @@ export function EcranRetex() {
 
   return (
     <>
-      <Section titre="Verser cette affaire dans ma base">
+      <Section titre="1. Verser cette affaire dans ma base">
         <Aide>
-          Choisis les blocs à verser, puis relis-les. Seuls le type de machine, l'opération, la tâche, la situation, les événements et les mesures
-          sont versés : ni client, ni n° d'affaire, ni photo, ni cotation (elle est toujours à refaire).
+          Un clic verse toutes les lignes de l'affaire (opération, tâche, situation, événements, dispositifs, mesures). Ne sont jamais versés : le
+          client, le site, le n° d'affaire, les photos et la cotation (toujours à refaire). Verser à nouveau la même affaire met ses lignes à jour,
+          sans doublon.
         </Aide>
         <label className="champ" style={{ maxWidth: 420 }}>
           <span className="champ-label">Type de machine (sans nom de client)</span>
-          <input value={machine} onChange={(e) => setMachine(e.target.value)} placeholder="ex. Étiqueteuse, marquage laser CO2" />
+          <input value={machine} onChange={(e) => setMachine(e.target.value)} placeholder="ex. Bobineuse, étiqueteuse, marquage laser CO2" />
         </label>
         {!brouillons ? (
           <>
-            <table className="tableau tableau-compact">
-              <thead>
-                <tr>
-                  <th style={{ width: 30 }} />
-                  <th>Sous-ensemble</th>
-                  <th>Opération</th>
-                  <th>Tâche</th>
-                  <th>Dans ma base</th>
-                </tr>
-              </thead>
-              <tbody>
-                {taches.map(({ se, t }) => {
-                  const v = versee(t.id);
-                  return (
-                    <tr key={t.id}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={cochesEffectives.has(t.id)}
-                          onChange={(e) => {
-                            const n = new Set(cochesEffectives);
-                            if (e.target.checked) n.add(t.id);
-                            else n.delete(t.id);
-                            setCoches(n);
-                          }}
-                        />
-                      </td>
-                      <td>{se.nom}</td>
-                      <td>{t.operation}</td>
-                      <td>{t.libelle}</td>
-                      <td className="petit">{v ? `versé le ${dateFr(v.date)} (sera remplacé)` : '—'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
             <div className="boutons">
-              <button className="principal" disabled={!cochesEffectives.size || !machine.trim()} onClick={relire}>
-                Relire les {cochesEffectives.size} bloc(s) choisis
+              <button className="principal" disabled={!utiles.length || !machine.trim() || machineSensible.length > 0} onClick={verserTout}>
+                Verser toute l'affaire ({utiles.length} ligne{utiles.length > 1 ? 's' : ''})
               </button>
               {!machine.trim() && <span className="lien-alerte">Indique le type de machine.</span>}
+              {machineSensible.length > 0 && <span className="lien-alerte">Le type de machine cite {machineSensible.join(', ')} : retire-le.</span>}
+              <span className="petit">
+                {dejaVersees ? `${dejaVersees} déjà dans la base (seront mises à jour). ` : ''}
+                {taches.length - utiles.length ? `${taches.length - utiles.length} tâche(s) encore vide(s), ignorée(s).` : ''}
+              </span>
             </div>
+            <details className="details-avance">
+              <summary>Choisir les lignes une à une</summary>
+              <table className="tableau tableau-compact">
+                <thead>
+                  <tr>
+                    <th style={{ width: 30 }} />
+                    <th>Sous-ensemble</th>
+                    <th>Opération</th>
+                    <th>Tâche</th>
+                    <th>Dans ma base</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {taches.map(({ se, t }) => {
+                    const v = versee(t.id);
+                    return (
+                      <tr key={t.id}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={cochesEffectives.has(t.id)}
+                            onChange={(e) => {
+                              const n = new Set(cochesEffectives);
+                              if (e.target.checked) n.add(t.id);
+                              else n.delete(t.id);
+                              setCoches(n);
+                            }}
+                          />
+                        </td>
+                        <td>{se.nom}</td>
+                        <td>{t.operation}</td>
+                        <td>{t.libelle}</td>
+                        <td className="petit">{v ? `versée le ${dateFr(v.date)} (sera mise à jour)` : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <button disabled={!cochesEffectives.size || !machine.trim() || machineSensible.length > 0} onClick={relire}>
+                Relire et verser les {cochesEffectives.size} ligne(s) cochées
+              </button>
+            </details>
           </>
         ) : (
           <>
-            <p className="aide">Relis et corrige les textes : retire tout nom de client, de site ou de personne. Rien n'est versé avant « Valider ».</p>
-            {brouillons.map((b, i) => (
-              <div key={b.id} className="carte-relecture">
-                <div className="relecture-tete">
-                  <strong>
-                    {b.sousEnsemble} · {b.operation} · {b.tache}
-                  </strong>
-                  <button className="discret" onClick={() => setBrouillons(brouillons.filter((_, k) => k !== i))}>
-                    Ne pas verser
-                  </button>
+            <p className="lien-alerte">
+              {aRelire.length
+                ? `${aRelire.length} ligne(s) citent le client, le site ou le n° d'affaire (surligné en orange) : corrige-les ou choisis « Ne pas verser ». Les ${brouillons.length - aRelire.length} autres lignes sont prêtes.`
+                : `${brouillons.length} ligne(s) prêtes.`}
+            </p>
+            {brouillons.map((b, i) => {
+              const trouves = termesTrouves(b, termes);
+              if (!tout && !trouves.length) return null;
+              return (
+                <div key={b.id} className="carte-relecture">
+                  <div className="relecture-tete">
+                    <strong>
+                      {b.sousEnsemble} · {b.operation} · {b.tache}
+                    </strong>
+                    {trouves.length > 0 && <span className="lien-alerte">Cite : {trouves.join(', ')}</span>}
+                    <button className="discret" onClick={() => setBrouillons(brouillons.filter((_, k) => k !== i))}>
+                      Ne pas verser
+                    </button>
+                  </div>
+                  <div className="grille grille-2">
+                    {(
+                      [
+                        ['sousEnsemble', 'Sous-ensemble', 1],
+                        ['operation', 'Opération', 1],
+                        ['tache', 'Tâche', 1],
+                        ['situation', 'Situation dangereuse', 2],
+                        ['evenements', 'Événements redoutés (un par ligne)', 2],
+                        ['dispositifs', 'Dispositifs de protection', 3],
+                        ['solutionDispositifs', 'Solution (dispositifs)', 2],
+                        ['mesures', 'Mesures complémentaires', 3],
+                        ['solutionMesures', 'Solution (mesures)', 2],
+                      ] as const
+                    ).map(([cle, label, lignes]) => {
+                      const valeur = cle === 'evenements' ? b.evenements.join('\n') : b[cle];
+                      const sensible = termesTrouves({ ...entreeVide, [cle]: cle === 'evenements' ? b.evenements : valeur } as EntreeRetex, termes).length > 0;
+                      return (
+                        <label key={cle} className="champ">
+                          <span className="champ-label">{label}</span>
+                          <textarea
+                            rows={lignes}
+                            className={sensible ? 'a-completer' : undefined}
+                            value={valeur}
+                            onChange={(e) =>
+                              majBrouillon(
+                                i,
+                                cle === 'evenements' ? { evenements: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) } : { [cle]: e.target.value },
+                              )
+                            }
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="grille grille-2">
-                  {(
-                    [
-                      ['operation', 'Opération', 1],
-                      ['tache', 'Tâche', 1],
-                      ['situation', 'Situation dangereuse', 2],
-                      ['evenements', 'Événements redoutés (un par ligne)', 2],
-                      ['dispositifs', 'Dispositifs de protection', 3],
-                      ['solutionDispositifs', 'Solution (dispositifs)', 2],
-                      ['mesures', 'Mesures complémentaires', 3],
-                      ['solutionMesures', 'Solution (mesures)', 2],
-                    ] as const
-                  ).map(([cle, label, lignes]) => (
-                    <label key={cle} className="champ">
-                      <span className="champ-label">{label}</span>
-                      <textarea
-                        rows={lignes}
-                        value={cle === 'evenements' ? b.evenements.join('\n') : b[cle]}
-                        onChange={(e) =>
-                          majBrouillon(
-                            i,
-                            cle === 'evenements' ? { evenements: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) } : { [cle]: e.target.value },
-                          )
-                        }
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
             <div className="boutons">
-              <button className="principal" disabled={!brouillons.length} onClick={() => void valider()}>
-                Valider le versement ({brouillons.length})
+              <button className="principal" disabled={!brouillons.length || aRelire.length > 0} onClick={() => void valider()}>
+                Verser les {brouillons.length} ligne(s)
               </button>
               <button onClick={() => setBrouillons(null)}>Annuler</button>
+              {!tout && brouillons.length > aRelire.length && (
+                <button className="discret" onClick={() => setTout(true)}>
+                  Voir aussi les lignes prêtes
+                </button>
+              )}
+              {aRelire.length > 0 && <span className="petit">Le versement se débloque quand plus aucune ligne ne cite le client, le site ou le n° d'affaire.</span>}
             </div>
           </>
         )}
       </Section>
-
-      <Section titre={`Ma base de retour d'expérience (${base.entrees.length} blocs)`}>
+      <Section titre={`2. Ma base de retour d'expérience (${base.entrees.length} lignes)`}>
         <Aide>
           La base est sur ce PC{chemin ? ` (${chemin})` : ''} ; une mise à jour de l'appli ne l'efface pas. Pense à la sauvegarder de temps en temps, par
           exemple dans ton dossier Drive « 3 - APPLI ».
