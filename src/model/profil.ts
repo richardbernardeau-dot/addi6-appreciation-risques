@@ -10,17 +10,28 @@ export interface Profil {
   dossierClients: string;
   /** Dossier où ranger les affaires fournisseurs (ex. …\CONFORMITE\2 - FOURNISSEURS), vide si non réglé. */
   dossierFournisseurs: string;
+  /** Référence de document reprise sur les nouvelles affaires (cartouche et nom des fichiers). */
+  refDocument: string;
 }
+
+/** Référence par défaut d'un poste neuf. */
+export const REF_DOCUMENT_DEFAUT = 'Appreciation des risques ISO 12100';
+/** Référence utilisée jusqu'à la v0.9 : conservée pour les profils déjà réglés. */
+const REF_DOCUMENT_ANCIENNE = 'DS6.1-04C - Risk Assessment ISO 12100';
 
 const CLE = 'addi6ar.profil';
 const ANCIENNE_CLE_REDACTEUR = 'addi6ar.redacteur';
 
 export function lireProfil(): Profil {
-  const vide: Profil = { societe: '', logo: '', redacteur: '', dossierClients: '', dossierFournisseurs: '' };
+  const vide: Profil = { societe: '', logo: '', redacteur: '', dossierClients: '', dossierFournisseurs: '', refDocument: REF_DOCUMENT_DEFAUT };
   if (typeof localStorage === 'undefined') return vide;
   try {
     const brut = localStorage.getItem(CLE);
-    if (brut) return { ...vide, ...(JSON.parse(brut) as Partial<Profil>) };
+    if (brut) {
+      const lu = JSON.parse(brut) as Partial<Profil>;
+      // Profil réglé avant la v0.9.3 : il gardait la référence d'origine.
+      return { ...vide, refDocument: REF_DOCUMENT_ANCIENNE, ...lu };
+    }
   } catch {
     /* profil illisible : on repart d'un profil vide */
   }

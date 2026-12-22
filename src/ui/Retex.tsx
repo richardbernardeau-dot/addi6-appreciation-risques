@@ -288,7 +288,7 @@ export function EcranRetex() {
       <Section titre={`2. Ma base de retour d'expérience (${base.entrees.length} lignes)`}>
         <Aide>
           La base est sur ce PC{chemin ? ` (${chemin})` : ''} ; une mise à jour de l'appli ne l'efface pas. Pense à la sauvegarder de temps en temps, par
-          exemple dans ton dossier Drive « 3 - APPLI ».
+          exemple dans un dossier de ton Drive ou de ton serveur.
         </Aide>
         {erreur && <p className="lien-alerte">Base illisible : {erreur}. Restaure une sauvegarde.</p>}
         <div className="boutons">

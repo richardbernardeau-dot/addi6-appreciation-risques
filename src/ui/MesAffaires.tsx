@@ -38,6 +38,10 @@ export function EcranMesAffaires() {
   const [redacteur, setRedacteur] = useState(() => lireProfil().redacteur);
   const [logo, setLogo] = useState(() => lireProfil().logo);
   const recents = lireRecents();
+  const [premierLancement] = useState(() => {
+    const p = lireProfil();
+    return !p.societe.trim() && !p.redacteur.trim() && !p.logo;
+  });
 
   const tenter = async (fn: () => Promise<void>) => {
     setErreur(null);
@@ -57,8 +61,16 @@ export function EcranMesAffaires() {
       <h1>Appréciation des risques EN ISO 12100</h1>
       <p className="aide version">Version {__VERSION__}</p>
 
+      {premierLancement && (
+        <div className="bienvenue">
+          <strong>Bienvenue !</strong> Commence par régler <strong>ton profil</strong> ci-dessous : nom de ta société, ton nom (rédacteur), ton
+          logo et, si tu veux, tes dossiers clients et fournisseurs. Ils sont repris sur toutes tes affaires et dans les exports PDF et Excel. Tout
+          s'enregistre au fur et à mesure, et tu peux le modifier à tout moment depuis cette page.
+        </div>
+      )}
       <div className="cartes">
         <CarteProfil
+          enAvant={premierLancement}
           onChange={(p) => {
             setRedacteur(p.redacteur);
             setLogo(p.logo);
@@ -83,7 +95,7 @@ export function EcranMesAffaires() {
 
         <div className="carte">
           <h2>Ouvrir une affaire</h2>
-          <p className="aide">Un fichier .addi6ar de ton dossier CONFORMITE.</p>
+          <p className="aide">Un fichier .addi6ar enregistré avec l'appli.</p>
           <button className="principal" onClick={() => tenter(async () => {
             const f = await ouvrirFichier();
             if (f) ouvrir(f);

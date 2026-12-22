@@ -1,6 +1,7 @@
 // Import d'une appréciation des risques existante au format Excel rev3.
 // On lit les valeurs affichées (résultats des formules), jamais les formules elles-mêmes,
 // et on reconstruit une affaire neuve : le classeur d'origine n'est pas modifié.
+import { depuisTexte } from '../storage/fichier';
 import type { Cell, Workbook, Worksheet } from 'exceljs';
 import { aujourdhui, ID_AUTRES_RISQUES, nouvelId, nouvelleAffaire } from '../model/affaire';
 import { lireReferentielClasseur } from './referentielClasseur';
@@ -179,6 +180,23 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(await sansDessins(octets));
+
+  // Classeur exporté par l'appli : l'affaire y est complète (onglet masqué), on la reprend telle quelle.
+  const donnees = wb.getWorksheet('ADDI6AR');
+  if (donnees && String(donnees.getCell('A1').value ?? '') === 'addi6ar-json-v1') {
+    let json = '';
+    for (let r = 2; r <= donnees.rowCount; r++) json += String(donnees.getCell(`A${r}`).value ?? '');
+    const a = depuisTexte(json);
+    a.id = nouvelId();
+    return {
+      affaire: a,
+      nbBlocs: a.taches.length,
+      remarques: [
+        "Classeur exporté par l'appli : affaire reprise à l'identique (cotations, référentiel, documents).",
+        "Les photos ne sont pas reprises depuis l'Excel : pour les retrouver, ouvre le fichier .addi6ar.",
+      ],
+    };
+  }
 
   const blocs: (BlocRev3 & { forceP2: boolean })[] = [];
   for (const ws of wb.worksheets) for (const r of lignesDeBloc(ws)) blocs.push(lireBloc(ws, r));

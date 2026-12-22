@@ -1,5 +1,6 @@
 import { cotationVide } from './cotation';
 import { lireBibliotheque } from './bibliotheque';
+import { lireProfil, REF_DOCUMENT_DEFAUT } from './profil';
 import { referentielParDefaut } from './referentiel';
 import type { Affaire, Analyse, SousEnsemble, Tache } from './types';
 
@@ -46,7 +47,7 @@ export function nouvelleAffaire(redacteur = ''): Affaire {
       dateModification: '',
       normeC: '',
       numeroAffaire: '',
-      refDocument: 'DS6.1-04C - Risk Assessment ISO 12100',
+      refDocument: lireProfil().refDocument.trim() || REF_DOCUMENT_DEFAUT,
       indice: 'A',
       date,
       redacteur,

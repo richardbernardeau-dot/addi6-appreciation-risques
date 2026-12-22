@@ -456,6 +456,21 @@ function annexePhotos(wb: Workbook, a: Affaire) {
   }
 }
 
+/**
+ * Onglet masqué : l'affaire complète (sans les photos) en JSON, pour que « Importer un Excel »
+ * reprenne à l'identique un classeur exporté par l'appli.
+ */
+export const ONGLET_DONNEES = 'ADDI6AR';
+export const ENTETE_DONNEES = 'addi6ar-json-v1';
+function donneesAppli(wb: Workbook, a: Affaire) {
+  const ws = wb.addWorksheet(ONGLET_DONNEES, { state: 'veryHidden' });
+  const copie = { ...a, taches: a.taches.map((t) => ({ ...t, analyse: { ...t.analyse, photos: [] } })) };
+  const json = JSON.stringify(copie);
+  ws.getCell('A1').value = ENTETE_DONNEES;
+  const T = 30000; // limite d'une cellule Excel : 32 767 caractères
+  for (let i = 0, r = 2; i < json.length; i += T, r++) ws.getCell(`A${r}`).value = json.slice(i, i + T);
+}
+
 function nomOnglet(nom: string, pris: Set<string>): string {
   const base = (nom.replace(/[:\\/?*[\]]/g, '-').trim() || 'Sous-ensemble').slice(0, 31);
   let n = base;
@@ -483,6 +498,7 @@ export async function genererExcel(a: Affaire): Promise<string> {
   data(wb, a);
   documents(wb, a);
   annexePhotos(wb, a);
+  donneesAppli(wb, a);
   const buf = await wb.xlsx.writeBuffer();
   return versBase64(new Uint8Array(buf as ArrayBuffer));
 }

@@ -286,3 +286,5 @@ button.principal { color: #fff; }
 .annexe-photo:hover img { border-color: var(--bleu); }
 .annexe-photo figcaption { font-weight: 700; font-size: 17px; color: #c8102e; }
 :root[data-theme='sombre'] .annexe-photo figcaption { color: #ff6b6b; }
+.bienvenue { max-width: 1100px; margin: 0 auto 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--bleu); background: var(--bleu-clair); line-height: 1.5; }
+.carte-en-avant { border: 2px solid var(--bleu); box-shadow: 0 0 0 4px rgba(46, 117, 182, 0.18); }

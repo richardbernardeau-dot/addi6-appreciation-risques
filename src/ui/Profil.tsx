@@ -4,7 +4,7 @@ import { choisirDossier } from '../storage/rangement';
 import { peutOuvrirRecents } from '../storage/fichier';
 
 /** Carte « Mon profil » de la page d'accueil : société, logo et rédacteur de ce poste. */
-export function CarteProfil({ onChange }: { onChange: (p: Profil) => void }) {
+export function CarteProfil({ onChange, enAvant = false }: { onChange: (p: Profil) => void; enAvant?: boolean }) {
   const [profil, setProfil] = useState<Profil>(lireProfil);
   const [erreur, setErreur] = useState<string | null>(null);
   const fichier = useRef<HTMLInputElement>(null);
@@ -16,17 +16,21 @@ export function CarteProfil({ onChange }: { onChange: (p: Profil) => void }) {
   };
 
   return (
-    <div className="carte carte-profil">
+    <div className={enAvant ? 'carte carte-profil carte-en-avant' : 'carte carte-profil'}>
       <h2>Mon profil (ce poste)</h2>
       <p className="aide">Repris sur les nouvelles affaires et dans les exports PDF et Excel. Sans logo, les exports n'en impriment aucun.</p>
       <div className="profil-grille">
         <label className="champ">
           <span className="champ-label">Société</span>
-          <input value={profil.societe} onChange={(e) => maj({ ...profil, societe: e.target.value })} />
+          <input value={profil.societe} placeholder="Nom de ta société" onChange={(e) => maj({ ...profil, societe: e.target.value })} />
         </label>
         <label className="champ">
           <span className="champ-label">Rédacteur</span>
-          <input value={profil.redacteur} onChange={(e) => maj({ ...profil, redacteur: e.target.value })} />
+          <input value={profil.redacteur} placeholder="Ex. : J. Martin" onChange={(e) => maj({ ...profil, redacteur: e.target.value })} />
+        </label>
+        <label className="champ">
+          <span className="champ-label">Référence des documents</span>
+          <input value={profil.refDocument} onChange={(e) => maj({ ...profil, refDocument: e.target.value })} title="Reprise dans le cartouche et le nom des fichiers des nouvelles affaires" />
         </label>
         <div className="champ">
           <span className="champ-label">Logo des documents</span>
@@ -62,8 +66,8 @@ export function CarteProfil({ onChange }: { onChange: (p: Profil) => void }) {
         <div className="profil-grille profil-dossiers">
           {(
             [
-              ['dossierClients', 'Dossier des affaires clients', 'ex. …\\CONFORMITE\\1 - CLIENTS'],
-              ['dossierFournisseurs', 'Dossier des affaires fournisseurs', 'ex. …\\CONFORMITE\\2 - FOURNISSEURS'],
+              ['dossierClients', 'Dossier des affaires clients', 'Non réglé : clique sur Choisir…'],
+              ['dossierFournisseurs', 'Dossier des affaires fournisseurs', 'Non réglé : clique sur Choisir…'],
             ] as const
           ).map(([cle, label, exemple]) => (
             <div key={cle} className="champ">
