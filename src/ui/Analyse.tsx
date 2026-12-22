@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { nouvelId, nouvelleTache, numerotation, tachesDe } from '../model/affaire';
+import { nouvelId, numerotation, tachesDe } from '../model/affaire';
+import { preparerInsertion } from '../model/reprise';
 import type { EntreeRetex } from '../model/retex';
 import { DialogueRechercheBase } from './RechercheBase';
 import { calculer, type ResultatCotation } from '../model/cotation';
@@ -23,31 +24,13 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
 
   // Lignes choisies dans la base : chacune devient une nouvelle tâche de ce sous-ensemble (cotation vide).
   const insererDepuisBase = (entrees: EntreeRetex[]) => {
-    let premiere: string | null = null;
-    modifier((a) => {
-      for (const e of entrees) {
-        const t = nouvelleTache(a, sousEnsembleId, e.operation, e.tache);
-        const an = t.analyse;
-        an.situation = e.situation;
-        an.dispositifs = e.dispositifs;
-        an.solutionDispositifs = e.solutionDispositifs;
-        an.mesures = e.mesures;
-        an.solutionMesures = e.solutionMesures;
-        for (const lib of e.evenements) {
-          let ev = a.referentiel.evenements.find((x) => x.libelle.trim().toLowerCase() === lib.trim().toLowerCase());
-          if (!ev) {
-            ev = { id: nouvelId(), libelle: lib };
-            a.referentiel.evenements.push(ev);
-          }
-          if (!an.evenements.includes(ev.id)) an.evenements.push(ev.id);
-        }
-        a.taches.push(t);
-        premiere ??= t.id;
-      }
-    });
+    const { resultat: res, appliquer } = preparerInsertion(affaire, entrees, sousEnsembleId);
+    modifier(appliquer);
     setRechercheOuverte(false);
-    if (premiere) setChoisie(premiere);
-    afficherMessage(`${entrees.length} tâche(s) ajoutée(s) depuis ta base : la cotation reste à faire.`);
+    if (res.ajoutees[0]) setChoisie(res.ajoutees[0]);
+    afficherMessage(
+      `${res.ajoutees.length} tâche(s) ajoutée(s) depuis ta base : la cotation reste à faire.${res.ignorees ? ` ${res.ignorees} déjà présente(s), ignorée(s).` : ''}`,
+    );
   };
   const dialogueBase = rechercheOuverte && baseRetex && (
     <DialogueRechercheBase base={baseRetex} sousEnsemble={se.nom} inserer={insererDepuisBase} fermer={() => setRechercheOuverte(false)} />

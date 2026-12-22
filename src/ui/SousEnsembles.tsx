@@ -3,10 +3,26 @@ import { nouvelId, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
 import { useAffaireOuverte } from '../state';
 import { Aide, Section } from './champs';
 import { demander } from './demander';
+import { preparerInsertion } from '../model/reprise';
+import type { EntreeRetex } from '../model/retex';
+import { DialogueRepriseBase } from './RepriseBase';
+import { useBaseRetex } from './Retex';
 
 export function EcranSousEnsembles() {
-  const { affaire, modifier } = useAffaireOuverte();
+  const { affaire, modifier, afficherMessage } = useAffaireOuverte();
   const [nouveau, setNouveau] = useState('');
+  const { base } = useBaseRetex();
+  const [reprise, setReprise] = useState(false);
+
+  const reprendre = (lignes: EntreeRetex[]) => {
+    const { resultat: r, appliquer } = preparerInsertion(affaire, lignes);
+    modifier(appliquer);
+    setReprise(false);
+    afficherMessage(
+      `${r.ajoutees.length} tâche(s) reprise(s) de ta base${r.sousEnsemblesCrees.length ? `, sous-ensemble(s) créé(s) : ${r.sousEnsemblesCrees.join(', ')}` : ''}.` +
+        `${r.ignorees ? ` ${r.ignorees} déjà présente(s), ignorée(s).` : ''} La cotation reste à faire dans chaque bloc.`,
+    );
+  };
   const ses = sousEnsemblesOrdonnes(affaire);
 
   const ajouter = () => {
@@ -38,7 +54,11 @@ export function EcranSousEnsembles() {
         <button className="principal" onClick={ajouter}>
           + Ajouter
         </button>
+        <button onClick={() => setReprise(true)} disabled={!base} title="Choisir sous-ensembles, opérations et tâches dans ta base de retour d'expérience">
+          Reprendre depuis ma base…
+        </button>
       </div>
+      {reprise && base && <DialogueRepriseBase base={base} affaire={affaire} reprendre={reprendre} fermer={() => setReprise(false)} />}
       <table className="tableau">
         <thead>
           <tr>
