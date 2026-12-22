@@ -22,7 +22,10 @@ interface EtatAffaire {
   modifier: (fn: (a: Draft<Affaire>) => void) => void;
   ouvrir: (f: FichierOuvert) => void;
   fermer: () => void;
-  enregistrer: (sous?: boolean) => Promise<void>;
+  /** true si le fichier a bien été écrit. */
+  enregistrer: (sous?: boolean) => Promise<boolean>;
+  /** Enregistre la copie (« Enregistrer sous ») puis l'ouvre ; l'original reste ouvert si on annule. */
+  dupliquer: (copie: Affaire) => Promise<boolean>;
   nouvelleVersion: (indice: string, motif: string) => Promise<void>;
   afficherMessage: (m: string) => void;
 }
@@ -88,7 +91,7 @@ export function FournisseurAffaire({ children }: { children: ReactNode }) {
 
   const enregistrer = useCallback(
     async (sous = false) => {
-      if (!affaire) return;
+      if (!affaire) return false;
       try {
         const c = await enregistrerFichier(affaire, sous ? null : chemin, nomFichierDate(affaire));
         if (c) {
@@ -97,15 +100,40 @@ export function FournisseurAffaire({ children }: { children: ReactNode }) {
           setModifie(false);
           const { derniereErreurRangement } = await import('./storage/rangement');
           afficherMessage(`Enregistré : ${c}${sous || !chemin ? (derniereErreurRangement ? ` — ${derniereErreurRangement}` : '') : ''}`);
+          return true;
         } else if (!estTauri()) {
           setModifie(false);
           afficherMessage('Fichier téléchargé');
+          return true;
         } else afficherMessage('Enregistrement annulé : rien n’a été écrit.');
       } catch (e) {
         afficherMessage(`Erreur à l'enregistrement : ${String(e)}`);
       }
+      return false;
     },
     [affaire, chemin, afficherMessage],
+  );
+
+  const dupliquer = useCallback(
+    async (copie: Affaire) => {
+      try {
+        const c = await enregistrerFichier(copie, null, nomFichierDate(copie));
+        if (!c && estTauri()) {
+          afficherMessage('Duplication annulée : rien n’a été écrit, l’original reste ouvert.');
+          return false;
+        }
+        setAffaire(copie);
+        setChemin(c);
+        setModifie(false);
+        if (c) ajouterRecent({ chemin: c, titre: titreAffaire(copie), date: aujourdhui() });
+        afficherMessage(`Copie créée et ouverte${c ? ` : ${c}` : ''}. L’original n’a pas été modifié.`);
+        return true;
+      } catch (e) {
+        afficherMessage(`Erreur à la duplication : ${String(e)}`);
+        return false;
+      }
+    },
+    [afficherMessage],
   );
 
   const nouvelleVersion = useCallback(
@@ -145,7 +173,7 @@ export function FournisseurAffaire({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', h);
   }, [enregistrer]);
 
-  const valeur = { affaire, chemin, modifie, message, modifier, ouvrir, fermer, enregistrer, nouvelleVersion, afficherMessage };
+  const valeur = { affaire, chemin, modifie, message, modifier, ouvrir, fermer, enregistrer, dupliquer, nouvelleVersion, afficherMessage };
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 

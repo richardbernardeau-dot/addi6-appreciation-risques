@@ -17,8 +17,16 @@ export function DialogueRangement({
   initial,
   valider,
   annuler,
+  aide,
+  boutonValider = 'Valider',
+  sansPlusTard = false,
 }: {
   titre: string;
+  /** Texte d'explication en tête du dialogue. */
+  aide?: string;
+  boutonValider?: string;
+  /** Pas de bouton « Plus tard » et machine obligatoire (duplication). */
+  sansPlusTard?: boolean;
   initial?: Partial<ChoixRangement>;
   valider: (c: ChoixRangement | null) => void;
   annuler: () => void;
@@ -52,6 +60,7 @@ export function DialogueRangement({
     <div className="voile">
       <div className="dialogue">
         <h2>{titre}</h2>
+        {aide && <p className="aide">{aide}</p>}
         <div className="choix-type">
           {(['client', 'fournisseur'] as const).map((t) => (
             <label key={t}>
@@ -69,7 +78,7 @@ export function DialogueRangement({
           </datalist>
         </label>
         <label className="champ">
-          <span className="champ-label">Machine (facultatif)</span>
+          <span className="champ-label">{sansPlusTard ? 'Machine (nom de la nouvelle machine)' : 'Machine (facultatif)'}</span>
           <input list="machines-existantes" value={machine} onChange={(e) => setMachine(e.target.value)} placeholder="ex. BOBINEUSE N°6 ; vide = dossier du client" />
           <datalist id="machines-existantes">
             {machines.map((d) => (
@@ -87,9 +96,9 @@ export function DialogueRangement({
         </p>
         <div className="dialogue-actions">
           <button onClick={annuler}>Annuler</button>
-          <button onClick={() => valider(null)}>Plus tard</button>
-          <button className="principal" disabled={!nomFinal} onClick={() => valider({ type, nom: nomFinal, machine: machineFinale })}>
-            Valider
+          {!sansPlusTard && <button onClick={() => valider(null)}>Plus tard</button>}
+          <button className="principal" disabled={!nomFinal || (sansPlusTard && !machineFinale)} onClick={() => valider({ type, nom: nomFinal, machine: machineFinale })}>
+            {boutonValider}
           </button>
         </div>
       </div>

@@ -134,3 +134,38 @@ export function nomFichierDate(affaire: Affaire, date = new Date()): string {
 export function aObtenir(d: { etat: string }): boolean {
   return d.etat !== 'recu' && d.etat !== 'non-necessaire';
 }
+
+/**
+ * Copie d'une affaire pour une autre machine (appareil identique) : tout le contenu est repris
+ * (sous-ensembles, tâches, cotations, mesures, photos, documents), l'indice repart à A avec un
+ * historique neuf, le numéro de la machine est vidé. Les tâches gardent leur identifiant : verser
+ * la copie dans la base retex met à jour les mêmes lignes que l'original, sans doublon.
+ */
+export function dupliquerAffaire(
+  a: Affaire,
+  cible: { type?: 'client' | 'fournisseur'; client?: string; machine?: string },
+  auteur: string,
+): Affaire {
+  const copie: Affaire = structuredClone(a);
+  const date = aujourdhui();
+  const ancien = [a.identification.machine, a.identification.numeroMachine].filter(Boolean).join(' n° ') || 'une autre machine';
+  copie.id = nouvelId();
+  const i = copie.identification;
+  if (cible.type) i.type = cible.type;
+  if (cible.client) i.client = cible.client;
+  if (cible.machine) {
+    i.machine = cible.machine;
+    i.dossierMachine = cible.machine;
+  }
+  i.numeroMachine = '';
+  i.indice = 'A';
+  i.date = date;
+  i.revuPar = '';
+  if (auteur) i.redacteur = auteur;
+  copie.versions = [
+    { id: nouvelId(), indice: 'A', date, auteur: i.redacteur, motif: `Création par duplication de l’analyse ${ancien} (indice ${a.identification.indice})` },
+  ];
+  copie.modifieLe = new Date().toISOString();
+  copie.modifiePar = i.redacteur;
+  return copie;
+}

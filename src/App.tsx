@@ -18,6 +18,7 @@ import { EcranExports } from './ui/Exports';
 import { EcranRetex } from './ui/Retex';
 import { EcranAnnexePhotos } from './ui/AnnexePhotos';
 import { DialogueNouvelleVersion } from './ui/NouvelleVersion';
+import { DialogueDupliquer } from './ui/Dupliquer';
 import { demander } from './ui/demander';
 import { BoutonTheme } from './ui/BoutonTheme';
 
@@ -29,6 +30,7 @@ export function App() {
   const { affaire, chemin, modifie, message, enregistrer, fermer } = useAffaire();
   const [vue, setVue] = useState<Vue>({ ecran: 'accueil' });
   const [versionOuverte, setVersionOuverte] = useState(false);
+  const [duplicationOuverte, setDuplicationOuverte] = useState(false);
 
   if (!affaire) return <EcranMesAffaires />;
 
@@ -68,6 +70,9 @@ export function App() {
           </button>
           <button onClick={() => void enregistrer(true)}>Enregistrer sous…</button>
           <button onClick={() => setVersionOuverte(true)}>Nouvelle version</button>
+          <button onClick={() => setDuplicationOuverte(true)} title="Copie de cette analyse pour une machine identique, dans son propre dossier">
+            Dupliquer…
+          </button>
           <button
             onClick={async () => {
               if (!modifie || (await demander('Des modifications ne sont pas enregistrées dans le fichier. Fermer quand même ?'))) fermer();
@@ -123,6 +128,7 @@ export function App() {
 
       {message && <div className="message">{message}</div>}
       {versionOuverte && <DialogueNouvelleVersion fermer={() => setVersionOuverte(false)} />}
+      {duplicationOuverte && <DialogueDupliquer fermer={() => setDuplicationOuverte(false)} />}
     </div>
   );
 }
