@@ -4,6 +4,8 @@ import { calculer, type ResultatCotation } from '../model/cotation';
 import type { Analyse, Cotation, Referentiel } from '../model/types';
 import { useAffaireOuverte } from '../state';
 import { Aide, ChoixCotation, Pastille, Section, Zone } from './champs';
+import { useBaseRetex } from './Retex';
+import { SuggestionsRetex } from './SuggestionsRetex';
 
 export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId: string; tacheInitiale?: string }) {
   const { affaire, modifier } = useAffaireOuverte();
@@ -13,6 +15,7 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
   const [choisie, setChoisie] = useState<string | null>(tacheInitiale ?? taches[0]?.id ?? null);
   const tache = taches.find((t) => t.id === choisie) ?? taches[0];
   const ref = affaire.referentiel;
+  const { base: baseRetex } = useBaseRetex();
 
   if (!tache) {
     return (
@@ -90,6 +93,8 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
             </button>
           </div>
         </header>
+
+        <SuggestionsRetex key={tache.id} base={baseRetex} tache={tache} maj={maj} />
 
         <div className="grille grille-2">
           <label className="champ champ-large">

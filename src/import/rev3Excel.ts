@@ -2,7 +2,8 @@
 // On lit les valeurs affichées (résultats des formules), jamais les formules elles-mêmes,
 // et on reconstruit une affaire neuve : le classeur d'origine n'est pas modifié.
 import type { Cell, Workbook, Worksheet } from 'exceljs';
-import { aujourdhui, ID_AUTRES_RISQUES, nouvelId } from '../model/affaire';
+import { aujourdhui, ID_AUTRES_RISQUES, nouvelId, nouvelleAffaire } from '../model/affaire';
+import { lireReferentielClasseur } from './referentielClasseur';
 import { affaireDepuisBlocsRev3, type BlocRev3 } from '../model/rev3';
 import type { Affaire, DocumentManquant } from '../model/types';
 
@@ -36,17 +37,19 @@ async function sansDessins(octets: ArrayBuffer): Promise<ArrayBuffer> {
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
+const isoDate = (d: Date) => (Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10));
+
 function texte(c: Cell | undefined): string {
   if (!c) return '';
   const v = c.value as unknown;
   if (v === null || v === undefined) return '';
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (v instanceof Date) return isoDate(v);
   if (typeof v === 'object') {
     const o = v as { result?: unknown; richText?: { text: string }[]; text?: string; error?: string };
     if (o.richText) return o.richText.map((t) => t.text).join('').trim();
     if ('result' in o) {
       const r = o.result;
-      if (r instanceof Date) return r.toISOString().slice(0, 10);
+      if (r instanceof Date) return isoDate(r);
       if (r === null || r === undefined || typeof r === 'object') return '';
       return String(r).trim();
     }
@@ -107,21 +110,25 @@ function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean } {
 }
 
 /** Cherche une étiquette dans une feuille et renvoie la première valeur non vide à sa droite. */
-function aDroiteDe(ws: Worksheet | undefined, etiquette: string): string {
+function aDroiteDe(ws: Worksheet | undefined, etiquette: string, valide: (v: string) => boolean = (v) => !/:\s*$/.test(v)): string {
   if (!ws) return '';
-  const cible = norm(etiquette);
+  const sansDeuxPoints = (t: string) => norm(t).replace(/\s*:\s*$/, '');
+  const cible = sansDeuxPoints(etiquette);
   let res = '';
-  ws.eachRow((row) => {
+  ws.eachRow((row, r) => {
     if (res) return;
     row.eachCell((c) => {
-      if (res || norm(texte(c)) !== cible) return;
-      for (let k = Number(c.col) + 1; k <= Number(c.col) + 8; k++) {
+      if (res || sansDeuxPoints(texte(c)) !== cible) return;
+      // Valeur à droite (jusqu'à 25 colonnes : anciennes pages d'accueil), sinon juste en dessous.
+      for (let k = Number(c.col) + 1; k <= Number(c.col) + 25; k++) {
         const t = texte(row.getCell(k));
-        if (t && norm(t) !== cible) {
+        if (t && sansDeuxPoints(t) !== cible && valide(t)) {
           res = t;
           return;
         }
       }
+      const dessous = texte(ws.getRow(r + 1).getCell(Number(c.col)));
+      if (dessous && valide(dessous)) res = dessous;
     });
   });
   return res;
@@ -177,8 +184,19 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
   for (const ws of wb.worksheets) for (const r of lignesDeBloc(ws)) blocs.push(lireBloc(ws, r));
   if (!blocs.length) throw new Error('Aucun bloc d’analyse trouvé : ce classeur ne semble pas être au format rev3 (en-têtes « HRN » et « Situation Dangereuse » des blocs).');
 
-  const a = affaireDepuisBlocsRev3(blocs);
   const remarques: string[] = [];
+  // Grilles de cotation du classeur (chaque affaire garde ses définitions et ses valeurs).
+  const lu = lireReferentielClasseur(feuille(wb, 'Reference Tables'), val, nouvelleAffaire().referentiel);
+  if (lu) remarques.push(...lu.remarques);
+  else remarques.push('Onglet « Reference Tables » introuvable ou incomplet : grilles de ta bibliothèque utilisées.');
+  const a = affaireDepuisBlocsRev3(blocs, lu?.referentiel, lu?.resoudre);
+  // Matrice ER du classeur : on ajoute ses événements absents.
+  const matrice = feuille(wb, 'Matrice ER');
+  if (matrice)
+    for (let r = 2; r <= matrice.rowCount; r++) {
+      const lib = val(matrice, `B${r}`);
+      if (lib && !a.referentiel.evenements.some((e) => norm(e.libelle) === norm(lib))) a.referentiel.evenements.push({ id: nouvelId(), libelle: lib });
+    }
 
   // Forçage P2 (case U28) : repris avec une justification à compléter.
   blocs.forEach((b, k) => {
@@ -216,8 +234,8 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
   id.redacteur = aDroiteDe(acc, 'Rédacteur') || redacteur;
   id.numeroAffaire = aDroiteDe(acc, 'Affaire');
   id.refDocument = aDroiteDe(acc, 'Réf. document');
-  id.indice = aDroiteDe(acc, 'Indice') || id.indice;
-  const date = aDroiteDe(acc, 'Date');
+  id.indice = aDroiteDe(acc, 'Indice', (v) => /^[A-Z0-9]{1,3}$/i.test(v)) || id.indice;
+  const date = aDroiteDe(acc, 'Date', (v) => /^\d{4}-\d{2}-\d{2}$/.test(v));
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) id.date = date;
   id.machine = aDroiteDe(acc, 'ENSEMBLE');
   id.revuPar = aDroiteDe(desc, 'Revu par');

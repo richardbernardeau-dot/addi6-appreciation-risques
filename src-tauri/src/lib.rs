@@ -56,11 +56,54 @@ fn archiver_fichier(chemin: String) -> Result<String, String> {
     Ok(cible.to_string_lossy().into_owned())
 }
 
+// Base de retour d'expérience : retex.json dans le dossier de données de l'appli
+// (%APPDATA%\fr.addi6.appreciation-risques), que les mises à jour ne touchent pas.
+fn fichier_retex(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    let dossier = app.path().app_data_dir().map_err(|e| format!("Dossier de données introuvable : {e}"))?;
+    fs::create_dir_all(&dossier).map_err(|e| format!("Création du dossier de données impossible : {e}"))?;
+    Ok(dossier.join("retex.json"))
+}
+
+#[tauri::command]
+fn chemin_base_retex(app: tauri::AppHandle) -> Result<String, String> {
+    Ok(fichier_retex(&app)?.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn lire_base_retex(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let f = fichier_retex(&app)?;
+    if !f.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(&f).map(Some).map_err(|e| format!("Lecture de la base impossible : {e}"))
+}
+
+/// Écrit la base via un fichier temporaire, et garde la version précédente en retex.precedent.json.
+#[tauri::command]
+fn ecrire_base_retex(app: tauri::AppHandle, contenu: String) -> Result<(), String> {
+    let f = fichier_retex(&app)?;
+    let tmp = f.with_extension("json.tmp");
+    fs::write(&tmp, contenu).map_err(|e| format!("Écriture de la base impossible : {e}"))?;
+    if f.exists() {
+        let _ = fs::copy(&f, f.with_file_name("retex.precedent.json"));
+    }
+    fs::rename(&tmp, &f).map_err(|e| format!("Écriture de la base impossible : {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![lire_fichier, ecrire_fichier, ecrire_binaire, archiver_fichier])
+        .invoke_handler(tauri::generate_handler![
+            lire_fichier,
+            ecrire_fichier,
+            ecrire_binaire,
+            archiver_fichier,
+            chemin_base_retex,
+            lire_base_retex,
+            ecrire_base_retex
+        ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'appli");
 }

@@ -48,8 +48,13 @@ export interface BlocRev3 {
 }
 
 /** Construit une affaire à partir des blocs d'une rev3 (un onglet d'analyse = un sous-ensemble). */
-export function affaireDepuisBlocsRev3(blocs: BlocRev3[]): Affaire {
+export function affaireDepuisBlocsRev3(
+  blocs: BlocRev3[],
+  referentiel?: Referentiel,
+  resoudre: typeof cotationDepuisLibelles = cotationDepuisLibelles,
+): Affaire {
   const a = nouvelleAffaire();
+  if (referentiel) a.referentiel = referentiel;
   const ref = a.referentiel;
   for (const b of blocs) {
     let seId = ID_AUTRES_RISQUES;
@@ -75,8 +80,8 @@ export function affaireDepuisBlocsRev3(blocs: BlocRev3[]): Affaire {
       }
       return ev.id;
     });
-    analyse.initiale = cotationDepuisLibelles(ref, b);
-    analyse.apres = cotationDepuisLibelles(ref, {
+    analyse.initiale = resoudre(ref, b);
+    analyse.apres = resoudre(ref, {
       gravite: b.res[0],
       frequence: b.res[1],
       evitement: b.res.slice(2, 7),
