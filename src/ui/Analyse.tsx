@@ -3,7 +3,7 @@ import { nouvelId, numerotation, tachesDe } from '../model/affaire';
 import { calculer, type ResultatCotation } from '../model/cotation';
 import type { Analyse, Cotation, Referentiel } from '../model/types';
 import { useAffaireOuverte } from '../state';
-import { Aide, Choix, Pastille, Section, Zone } from './champs';
+import { Aide, ChoixCotation, Pastille, Section, Zone } from './champs';
 
 export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId: string; tacheInitiale?: string }) {
   const { affaire, modifier } = useAffaireOuverte();
@@ -265,18 +265,18 @@ function CarteCotation({
       </div>
 
       <Critere lettre="S" titre="SÉVÉRITÉ" code={resultat.s}>
-        {ligne('Gravité', <Choix valeur={cotation.gravite} options={ref.gravites} onChange={(v) => avec({ gravite: v })} />)}
+        {ligne('Gravité', <ChoixCotation valeur={cotation.gravite} options={ref.gravites} onChange={(v) => avec({ gravite: v })} />)}
       </Critere>
 
       <Critere lettre="F" titre="FRÉQUENCE" code={resultat.f}>
-        {ligne('Fréquence', <Choix valeur={cotation.frequence} options={ref.frequences} onChange={(v) => avec({ frequence: v })} />)}
+        {ligne('Fréquence', <ChoixCotation valeur={cotation.frequence} options={ref.frequences} onChange={(v) => avec({ frequence: v })} />)}
       </Critere>
 
       <Critere lettre="P" titre="PROBABILITÉ / ÉVITEMENT" code={resultat.p ? `${resultat.p}${forceP ? ' (forcé)' : ''}` : null}>
         {ref.facteurs.map((f, i) =>
           ligne(
             f.nom,
-            <Choix
+            <ChoixCotation
               key={f.id}
               valeur={cotation.evitement[i] ?? null}
               options={f.options}
@@ -312,7 +312,7 @@ function CarteCotation({
 
       <fieldset className="critere critere-hrn">
         <legend>EXPOSITION (calcul du HRN uniquement)</legend>
-        {ligne('Exposition', <Choix valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
+        {ligne('Exposition', <ChoixCotation valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
       </fieldset>
 
       <div className="resultat">

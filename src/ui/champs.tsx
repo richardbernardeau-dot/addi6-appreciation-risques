@@ -76,3 +76,23 @@ export function Section({ titre, children, actions }: { titre: string; children:
 export function Aide({ children }: { children: ReactNode }) {
   return <p className="aide">{children}</p>;
 }
+
+/** Choix d'une valeur de cotation : la liste montre la désignation (bloc 1),
+ *  l'explication propre à l'affaire (bloc 2) s'affiche dessous. */
+export function ChoixCotation({
+  valeur,
+  options,
+  onChange,
+}: {
+  valeur: string | null;
+  options: { id: string; libelle: string; explication?: string }[];
+  onChange: (v: string | null) => void;
+}) {
+  const choisie = options.find((o) => o.id === valeur);
+  return (
+    <span className="choix-cotation">
+      <Choix valeur={valeur} options={options} onChange={onChange} titre={choisie?.explication || choisie?.libelle} />
+      {choisie?.explication ? <span className="explication">{choisie.explication}</span> : null}
+    </span>
+  );
+}

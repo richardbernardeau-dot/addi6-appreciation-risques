@@ -1,3 +1,4 @@
+import { migrerReferentiel } from './libelles';
 import { referentielParDefaut } from './referentiel';
 import type { Affaire, Referentiel } from './types';
 
@@ -9,7 +10,7 @@ const CLE = 'addi6ar.bibliotheque';
 export function lireBibliotheque(): Referentiel {
   try {
     const brut = localStorage.getItem(CLE);
-    if (brut) return JSON.parse(brut) as Referentiel;
+    if (brut) return migrerReferentiel(JSON.parse(brut) as Referentiel);
   } catch {
     /* bibliothèque illisible : on repart du référentiel de la rev3 */
   }

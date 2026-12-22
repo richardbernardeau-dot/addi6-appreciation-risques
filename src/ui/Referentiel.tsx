@@ -176,7 +176,7 @@ function GrilleOptions({ titre, liste, code }: { titre: string; liste: Liste; co
         <button
           onClick={() =>
             modifier((a) => {
-              const nouvelle: Record<string, unknown> = { id: nouvelId(), valeur: 1, libelle: '' };
+              const nouvelle: Record<string, unknown> = { id: nouvelId(), valeur: 1, libelle: '', explication: '' };
               if (code) nouvelle[code.cle] = code.valeurs[code.valeurs.length - 1];
               liste(a.referentiel).push(nouvelle as unknown as OptionCotation);
             })
@@ -189,7 +189,8 @@ function GrilleOptions({ titre, liste, code }: { titre: string; liste: Liste; co
       <table className="tableau">
         <thead>
           <tr>
-            <th>Libellé (affiché dans la liste de choix)</th>
+            <th style={{ width: '26%' }}>Désignation (porte la cotation)</th>
+            <th>Explication (propre à l'affaire)</th>
             <th style={{ width: 90 }}>Valeur</th>
             {code && <th style={{ width: 90 }}>{code.titre}</th>}
             <th style={{ width: 110 }}>Utilisée</th>
@@ -204,6 +205,14 @@ function GrilleOptions({ titre, liste, code }: { titre: string; liste: Liste; co
               <tr key={o.id}>
                 <td>
                   <textarea rows={1} className="libelle-grille" value={o.libelle} onChange={(e) => majOption(o.id, (x) => (x.libelle = e.target.value))} />
+                </td>
+                <td>
+                  <textarea
+                    rows={1}
+                    className="libelle-grille"
+                    value={o.explication ?? ''}
+                    onChange={(e) => majOption(o.id, (x) => (x.explication = e.target.value))}
+                  />
                 </td>
                 <td>
                   <input

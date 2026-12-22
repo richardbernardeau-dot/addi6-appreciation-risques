@@ -1,5 +1,6 @@
 import { analyseVide, nouvelleAffaire, nouvelId, ID_AUTRES_RISQUES } from './affaire';
-import type { Affaire, Cotation, Referentiel } from './types';
+import { libelleComplet, separer } from './libelles';
+import type { Affaire, Cotation, OptionCotation, Referentiel } from './types';
 
 // Passerelle avec l'Excel au format rev3 : retrouver une option de cotation
 // à partir du libellé choisi dans une liste déroulante de l'Excel.
@@ -10,8 +11,16 @@ export function cotationDepuisLibelles(
   ref: Referentiel,
   l: { gravite?: string | null; frequence?: string | null; evitement?: (string | null)[]; exposition?: string | null },
 ): Cotation {
-  const trouve = <T extends { id: string; libelle: string }>(opts: T[], lib?: string | null) =>
-    opts.find((o) => norm(o.libelle) === norm(lib))?.id ?? null;
+  // D'abord le libellé complet (désignation : explication), sinon la seule désignation :
+  // un ancien document dont l'explication diffère est quand même reconnu.
+  const trouve = <T extends OptionCotation>(opts: T[], lib?: string | null) => {
+    if (!lib) return null;
+    return (
+      opts.find((o) => norm(libelleComplet(o)) === norm(lib))?.id ??
+      opts.find((o) => norm(o.libelle) === norm(separer(lib).designation))?.id ??
+      null
+    );
+  };
   return {
     gravite: trouve(ref.gravites, l.gravite),
     frequence: trouve(ref.frequences, l.frequence),

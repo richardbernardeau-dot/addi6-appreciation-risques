@@ -1,3 +1,4 @@
+import { migrerReferentiel } from './libelles';
 import type { Referentiel } from './types';
 
 // Bibliothèque par défaut : reprise à l'identique de l'onglet « Reference Tables »
@@ -5,10 +6,11 @@ import type { Referentiel } from './types';
 // Chaque nouvelle affaire en reçoit une copie, modifiable sans toucher aux affaires passées.
 
 export function referentielParDefaut(): Referentiel {
-  return structuredClone(BIBLIOTHEQUE);
+  return migrerReferentiel(structuredClone(BIBLIOTHEQUE));
 }
 
-const BIBLIOTHEQUE: Referentiel = {
+// Libellés complets de la rev3, séparés en désignation + explication par migrerReferentiel().
+const BIBLIOTHEQUE = {
   gravites: [
     { id: 'g1', valeur: 0.1, s: 'S0', libelle: 'Dommage matériel ou environnemental seul, sans atteinte aux personnes (ex. pollution). Pas de PLr personnes.' },
     { id: 'g2', valeur: 0.5, s: 'S1', libelle: 'LESION LEGERE : réversible sans séquelle ni arrêt prolongé : ecchymose, hématome, pincement léger, coupure superficielle sans complication.' },
@@ -122,4 +124,4 @@ const BIBLIOTHEQUE: Referentiel = {
     'Rayonnement laser réfléchi ou diffus',
     'Rayonnement optique',
   ].map((libelle, i) => ({ id: `er${i + 1}`, libelle })),
-};
+} as unknown as Referentiel;

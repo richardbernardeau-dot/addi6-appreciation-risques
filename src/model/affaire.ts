@@ -32,7 +32,7 @@ export function nouvelleAffaire(redacteur = ''): Affaire {
   const date = aujourdhui();
   return {
     format: 'addi6-ar',
-    formatVersion: 1,
+    formatVersion: 2,
     id: nouvelId(),
     identification: {
       type: 'client',
@@ -127,4 +127,9 @@ export function nomFichierDate(affaire: Affaire, date = new Date()): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const base = affaire.identification.refDocument.trim() || 'Affaire';
   return `${base.replace(/[\\/:*?"<>|]/g, '_')}_v${j}_${m}_${date.getFullYear()}`;
+}
+
+/** Un document reste « à obtenir » tant qu'il n'est ni reçu ni jugé pas nécessaire. */
+export function aObtenir(d: { etat: string }): boolean {
+  return d.etat !== 'recu' && d.etat !== 'non-necessaire';
 }

@@ -1,3 +1,4 @@
+import { aObtenir } from '../model/affaire';
 import { useState } from 'react';
 import { numerotation, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
 import { calculer } from '../model/cotation';
@@ -49,7 +50,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
   const max = Math.max(1, ...repartition.flatMap((r) => [r.brut, r.res]));
   const nbBrut = toutes.filter((l) => l.brut.complete).length;
   const nbRes = toutes.filter((l) => l.res.complete).length;
-  const docsRestants = affaire.documentsManquants.filter((d) => d.etat !== 'recu').length;
+  const docsRestants = affaire.documentsManquants.filter(aObtenir).length;
 
   // Contrôles de cohérence
   const alertes: { texte: string; seId?: string; tacheId?: string }[] = [];

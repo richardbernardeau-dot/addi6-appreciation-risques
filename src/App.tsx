@@ -1,3 +1,4 @@
+import { aObtenir } from './model/affaire';
 import { useState } from 'react';
 import { sousEnsemblesOrdonnes, tachesDe } from './model/affaire';
 import { calculer } from './model/cotation';
@@ -89,7 +90,7 @@ export function App() {
         })}
         <div className="nav-groupe">Résultats</div>
         {lien({ ecran: 'synthese' }, 'Synthèse des risques')}
-        {lien({ ecran: 'documents' }, `Documents manquants${affaire.documentsManquants.some((d) => d.etat !== 'recu') ? ` (${affaire.documentsManquants.filter((d) => d.etat !== 'recu').length})` : ''}`)}
+        {lien({ ecran: 'documents' }, `Documents manquants${affaire.documentsManquants.some(aObtenir) ? ` (${affaire.documentsManquants.filter(aObtenir).length})` : ''}`)}
         <div className="nav-groupe">Paramètres</div>
         {lien({ ecran: 'referentiel' }, 'Référentiel et Matrice ER')}
       </nav>

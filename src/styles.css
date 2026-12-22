@@ -207,3 +207,7 @@ button.principal { color: #fff; }
 .filtres select { width: auto; }
 .petit { font-size: 12px; color: var(--gris); }
 .lien-alerte { border: none; background: none; padding: 0; color: inherit; text-align: left; text-decoration: underline dotted; }
+
+/* Valeur de cotation : désignation dans la liste, explication dessous */
+.choix-cotation { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.choix-cotation .explication { font-size: 12px; color: var(--gris); line-height: 1.35; }

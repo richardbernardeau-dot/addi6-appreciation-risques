@@ -8,7 +8,10 @@ export type Id = string;
 export interface OptionCotation {
   id: Id;
   valeur: number;
+  /** Bloc 1 : la désignation, qui porte la cotation (ex. « LESION LEGERE »). */
   libelle: string;
+  /** Bloc 2 : l'explication, texte libre propre à l'affaire (ex. « réversible sans séquelle… »). */
+  explication: string;
 }
 
 export interface OptionGravite extends OptionCotation {
@@ -126,7 +129,7 @@ export interface Version {
 export interface DocumentManquant {
   id: Id;
   intitule: string;
-  etat: 'a-demander' | 'demande' | 'recu';
+  etat: 'a-demander' | 'demande' | 'recu' | 'non-necessaire';
   /** Date de la demande (AAAA-MM-JJ), vide si pas encore demandé. */
   dateDemande?: string;
   commentaire: string;
@@ -164,7 +167,8 @@ export interface Descriptif {
 
 export interface Affaire {
   format: 'addi6-ar';
-  formatVersion: 1;
+  /** 1 : v0.1–v0.2.0 ; 2 : désignation et explication séparées. */
+  formatVersion: 1 | 2;
   id: Id;
   identification: Identification;
   versions: Version[];

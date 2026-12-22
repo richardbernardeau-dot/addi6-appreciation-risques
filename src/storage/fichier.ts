@@ -1,3 +1,4 @@
+import { migrerAffaire } from '../model/libelles';
 import type { Affaire } from '../model/types';
 
 // Lecture et écriture du fichier d'affaire (.addi6ar).
@@ -16,8 +17,8 @@ export function versTexte(a: Affaire): string {
 export function depuisTexte(texte: string): Affaire {
   const a = JSON.parse(texte) as Affaire;
   if (a?.format !== 'addi6-ar') throw new Error("Ce fichier n'est pas une affaire d'appréciation des risques.");
-  if (a.formatVersion > 1) throw new Error('Ce fichier vient d’une version plus récente de l’appli : mets-la à jour.');
-  return a;
+  if (a.formatVersion > 2) throw new Error('Ce fichier vient d’une version plus récente de l’appli : mets-la à jour.');
+  return migrerAffaire(a);
 }
 
 export interface FichierOuvert {

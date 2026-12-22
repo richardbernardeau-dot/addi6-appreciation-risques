@@ -1,3 +1,4 @@
+import { aObtenir } from '../model/affaire';
 import { aujourdhui, nouvelId } from '../model/affaire';
 import type { DocumentManquant } from '../model/types';
 import { useAffaireOuverte } from '../state';
@@ -17,6 +18,7 @@ const ETATS: { id: DocumentManquant['etat']; libelle: string }[] = [
   { id: 'a-demander', libelle: 'À demander' },
   { id: 'demande', libelle: 'Demandé' },
   { id: 'recu', libelle: 'Reçu' },
+  { id: 'non-necessaire', libelle: 'Pas nécessaire' },
 ];
 
 export function EcranDocumentsManquants() {
@@ -35,7 +37,7 @@ export function EcranDocumentsManquants() {
     });
 
   const absents = DOCUMENTS_TYPES.filter((t) => !docs.some((d) => d.intitule === t));
-  const restants = docs.filter((d) => d.etat !== 'recu').length;
+  const restants = docs.filter((d) => aObtenir(d)).length;
 
   return (
     <Section
@@ -67,7 +69,7 @@ export function EcranDocumentsManquants() {
         </thead>
         <tbody>
           {docs.map((d, i) => (
-            <tr key={d.id} className={d.etat === 'recu' ? 'ligne-terminee' : undefined}>
+            <tr key={d.id} className={aObtenir(d) ? undefined : 'ligne-terminee'}>
               <td className="numero">D{i + 1}</td>
               <td>
                 <input value={d.intitule} onChange={(e) => maj(d.id, (x) => (x.intitule = e.target.value))} />
