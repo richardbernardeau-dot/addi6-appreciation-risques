@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { mots, type BaseRetex, type EntreeRetex } from '../model/retex';
+import { rechercherBase, type BaseRetex, type EntreeRetex } from '../model/retex';
 import { dateFr } from '../export/donnees';
 
 /**
@@ -21,14 +21,8 @@ export function DialogueRechercheBase({
   const [coches, setCoches] = useState<Set<string>>(new Set());
 
   const resultats = useMemo(() => {
-    const m = mots(recherche);
-    const liste = m.size
-      ? base.entrees.filter((e) => {
-          const me = mots([e.machine, e.sousEnsemble, e.operation, e.tache, e.situation, e.evenements.join(' '), e.dispositifs, e.mesures].join(' '));
-          return [...m].every((x) => me.has(x) || [...me].some((y) => y.startsWith(x)));
-        })
-      : base.entrees;
-    return [...liste].sort((a, b) => a.machine.localeCompare(b.machine) || a.operation.localeCompare(b.operation) || a.tache.localeCompare(b.tache));
+    if (recherche.trim()) return rechercherBase(base.entrees, recherche);
+    return [...base.entrees].sort((a, b) => a.machine.localeCompare(b.machine) || a.operation.localeCompare(b.operation) || a.tache.localeCompare(b.tache));
   }, [base, recherche]);
 
   const basculer = (id: string) => {

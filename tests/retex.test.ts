@@ -55,3 +55,21 @@ describe('retour d’expérience', () => {
     expect(termesTrouves(e('2', 'Exemplaire unique'), ['Exemple'])).toEqual([]);
   });
 });
+
+describe('recherche dans la base', () => {
+  it('début des mots, n’importe quel ordre, accents, chiffres et signes, titre en premier', async () => {
+    const { rechercherBase } = await import('../src/model/retex');
+    const l = (id: string, sousEnsemble: string, tache: string, mesures = ''): EntreeRetex => ({
+      id, machine: 'Ligne', sousEnsemble, operation: 'Production', tache, situation: '', evenements: [], dispositifs: '', solutionDispositifs: '', mesures, solutionMesures: '', auteur: 'a', date: '2026-12-22',
+    });
+    const b = [l('1', 'CONVOYEUR', 'Débourrage', 'Nettoyage sous le LASER'), l('2', 'LASER', 'Nettoyage de la lentille'), l('3', 'BOBINEUSE N°6', 'Changer la bobine', 'Capot + verrouillage')];
+    expect(rechercherBase(b, 'net las').map((x) => x.id)).toEqual(['2', '1']);
+    expect(rechercherBase(b, 'n').map((x) => x.id)).toEqual(['2', '3', '1']);
+    expect(rechercherBase(b, 'DEBOU').map((x) => x.id)).toEqual(['1']);
+    expect(rechercherBase(b, '6').map((x) => x.id)).toEqual(['3']);
+    expect(rechercherBase(b, 'n°6').map((x) => x.id)).toEqual(['3']);
+    expect(rechercherBase(b, '+').map((x) => x.id)).toEqual(['3']);
+    expect(rechercherBase(b, 'ense')).toEqual([]);
+    expect(rechercherBase(b, '  ')).toHaveLength(3);
+  });
+});

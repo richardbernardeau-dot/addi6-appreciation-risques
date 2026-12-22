@@ -226,3 +226,32 @@ export function tacheUtile(t: Tache): boolean {
   const an = t.analyse;
   return Boolean(an.situation.trim() || an.evenements.length || an.dispositifs.trim() || an.mesures.trim());
 }
+
+// ---------- Recherche dans la base : début des mots, dès le premier caractère ----------
+const plier = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Mots d'un texte : morceaux entre espaces (gardent « n°6 », « + ») et morceaux de lettres ou chiffres (« n », « 6 »). */
+function motsRecherche(s: string): string[] {
+  const t = plier(s);
+  return [...new Set([...t.split(/\s+/), ...t.split(/[^a-z0-9]+/)].filter(Boolean))];
+}
+
+const commencePar = (ms: string[], q: string) => ms.some((m) => m.startsWith(q));
+
+/**
+ * Recherche au fil de la frappe : chaque morceau tapé (lettres, chiffres ou signes, sans longueur minimale)
+ * doit commencer un mot de la ligne, dans n'importe quel ordre, sans tenir compte des accents ni des majuscules.
+ * Les lignes dont la tâche, l'opération ou le sous-ensemble répondent à tout passent en premier.
+ */
+export function rechercherBase(entrees: EntreeRetex[], texte: string): EntreeRetex[] {
+  const qs = plier(texte).split(/\s+/).filter(Boolean);
+  if (!qs.length) return entrees;
+  const res: { e: EntreeRetex; score: number; k: number }[] = [];
+  entrees.forEach((e, k) => {
+    const tout = motsRecherche([e.machine, e.sousEnsemble, e.operation, e.tache, e.mode ?? '', e.situation, e.evenements.join(' '), e.dispositifs, e.solutionDispositifs, e.mesures, e.solutionMesures].join(' '));
+    if (!qs.every((q) => commencePar(tout, q))) return;
+    const titre = motsRecherche([e.sousEnsemble, e.operation, e.tache].join(' '));
+    res.push({ e, score: qs.filter((q) => commencePar(titre, q)).length, k });
+  });
+  return res.sort((a, b) => b.score - a.score || a.k - b.k).map((x) => x.e);
+}

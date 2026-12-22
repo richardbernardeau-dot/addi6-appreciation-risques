@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { aujourdhui, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
-import { baseVide, entreeDepuisTache, estCopie, ligneDeLaTache, mots, tacheUtile, termesSensibles, termesTrouves, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
+import { baseVide, entreeDepuisTache, estCopie, ligneDeLaTache, rechercherBase, tacheUtile, termesSensibles, termesTrouves, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
 import { lireProfil } from '../model/profil';
 import { useAffaireOuverte } from '../state';
 import { chargerBase, cheminBase, choisirFichierRetex, enregistrerBase, enregistrerFichierRetex } from '../storage/retex';
@@ -59,12 +59,7 @@ export function EcranRetex() {
 
   const filtrees = useMemo(() => {
     if (!base) return [];
-    const m = mots(recherche);
-    if (!m.size) return base.entrees;
-    return base.entrees.filter((e) => {
-      const me = mots([e.machine, e.sousEnsemble, e.operation, e.tache, e.situation, e.evenements.join(' '), e.dispositifs, e.mesures].join(' '));
-      return [...m].every((x) => me.has(x));
-    });
+    return rechercherBase(base.entrees, recherche);
   }, [base, recherche]);
 
   if (!base) return <Section titre="Retour d'expérience">Chargement de la base…</Section>;
