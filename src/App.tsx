@@ -15,12 +15,13 @@ import { EcranDocumentsManquants } from './ui/DocumentsManquants';
 import { EcranReferentiel } from './ui/Referentiel';
 import { EcranExports } from './ui/Exports';
 import { EcranRetex } from './ui/Retex';
+import { EcranAnnexePhotos } from './ui/AnnexePhotos';
 import { DialogueNouvelleVersion } from './ui/NouvelleVersion';
 import { demander } from './ui/demander';
 import { BoutonTheme } from './ui/BoutonTheme';
 
 type Vue =
-  | { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' | 'documents' | 'referentiel' | 'exports' | 'retex' }
+  | { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' | 'documents' | 'referentiel' | 'exports' | 'retex' | 'photos' }
   | { ecran: 'analyse'; sousEnsembleId: string; tacheId?: string };
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
   if (!affaire) return <EcranMesAffaires />;
 
   const ses = sousEnsemblesOrdonnes(affaire);
+  const nbPhotos = affaire.taches.reduce((n, t) => n + (t.analyse.photos?.length ?? 0), 0);
   const vueAnalyse = vue.ecran === 'analyse' && ses.some((s) => s.id === vue.sousEnsembleId) ? vue : null;
   const ecran = vue.ecran === 'analyse' && !vueAnalyse ? 'accueil' : vue.ecran;
 
@@ -94,6 +96,7 @@ export function App() {
         <div className="nav-groupe">Résultats</div>
         {lien({ ecran: 'synthese' }, 'Synthèse des risques')}
         {lien({ ecran: 'documents' }, `Documents manquants${affaire.documentsManquants.some(aObtenir) ? ` (${affaire.documentsManquants.filter(aObtenir).length})` : ''}`)}
+        {lien({ ecran: 'photos' }, `Annexe photos${nbPhotos ? ` (${nbPhotos})` : ''}`)}
         {lien({ ecran: 'exports' }, 'Exports PDF et Excel')}
         {lien({ ecran: 'retex' }, "Retour d'expérience")}
         <div className="nav-groupe">Paramètres</div>
@@ -110,6 +113,7 @@ export function App() {
         {ecran === 'referentiel' && <EcranReferentiel />}
         {ecran === 'exports' && <EcranExports />}
         {ecran === 'retex' && <EcranRetex />}
+        {ecran === 'photos' && <EcranAnnexePhotos allerA={(id, tacheId) => setVue({ ecran: 'analyse', sousEnsembleId: id, tacheId })} />}
         {vueAnalyse && <EcranAnalyse key={`${vueAnalyse.sousEnsembleId}-${vueAnalyse.tacheId ?? ''}`} sousEnsembleId={vueAnalyse.sousEnsembleId} tacheInitiale={vueAnalyse.tacheId} />}
       </main>
 

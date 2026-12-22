@@ -8,7 +8,7 @@ import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import { logoDuProfil, tailleLogo, versBase64 } from './commun';
 import { lireProfil } from '../model/profil';
-import { blocsDe, detailPhoto, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
+import { blocsDe, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
 
 const ROUGE = 'FFC8102E';
 const GRIS_FONCE = 'FF595959';
@@ -446,7 +446,7 @@ function annexePhotos(wb: Workbook, a: Affaire) {
   let r = 3;
   for (const p of photos) {
     ws.getRow(r).height = 22;
-    ws.getCell(`A${r}`).value = { richText: [{ text: p.repere, font: { bold: true, size: 14, color: { argb: ROUGE } } }, { text: `   ${detailPhoto(p)}`, font: { size: 10 } }] };
+    ws.getCell(`A${r}`).value = { richText: [{ text: p.repere, font: { bold: true, size: 14, color: { argb: ROUGE } } }] };
     ws.getCell(`A${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GRIS_CLAIR } };
     const k = Math.min(HAUT / p.photo.hauteur, 1040 / p.photo.largeur);
     ws.getRow(r + 1).height = Math.round(p.photo.hauteur * k * 0.75) + 8;

@@ -7,7 +7,7 @@ import { sousEnsemblesOrdonnes } from '../model/affaire';
 import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import type { ResultatCotation } from '../model/cotation';
-import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, detailPhoto, ou, photosNumerotees, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
+import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, ou, photosNumerotees, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
 import { logoDuProfil } from './commun';
 import { lireProfil } from '../model/profil';
 
@@ -429,9 +429,8 @@ function annexePhotos(a: Affaire): Content[] {
       columns: paire.map((p) => ({
         width: '*',
         stack: [
-          { image: p.photo.image, fit: [550, 620], alignment: 'center' },
+          { image: p.photo.image, fit: [550, 640], alignment: 'center' },
           { text: p.repere, fontSize: 16, bold: true, color: ROUGE, alignment: 'center', margin: [0, 6, 0, 0] },
-          { text: detailPhoto(p), fontSize: 9, color: GRIS_FONCE, alignment: 'center', margin: [0, 2, 0, 0] },
         ],
       })),
       columnGap: 24,
