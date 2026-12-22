@@ -29,8 +29,12 @@ export function CarteProfil({ onChange, enAvant = false }: { onChange: (p: Profi
           <input value={profil.redacteur} placeholder="Ex. : J. Martin" onChange={(e) => maj({ ...profil, redacteur: e.target.value })} />
         </label>
         <label className="champ">
-          <span className="champ-label">Référence des documents</span>
-          <input value={profil.refDocument} onChange={(e) => maj({ ...profil, refDocument: e.target.value })} title="Reprise dans le cartouche et le nom des fichiers des nouvelles affaires" />
+          <span className="champ-label">Référence des documents (avec PLr)</span>
+          <input value={profil.refDocument} onChange={(e) => maj({ ...profil, refDocument: e.target.value })} title="Reprise dans le cartouche et le nom des fichiers des nouvelles affaires EN ISO 12100 avec PLr" />
+        </label>
+        <label className="champ">
+          <span className="champ-label">Référence des documents (sans PL)</span>
+          <input value={profil.refDocumentDte} onChange={(e) => maj({ ...profil, refDocumentDte: e.target.value })} title="Reprise dans le cartouche et le nom des fichiers des nouvelles affaires « Sans PL, guide DTE-127 »" />
         </label>
         <div className="champ">
           <span className="champ-label">Logo des documents</span>

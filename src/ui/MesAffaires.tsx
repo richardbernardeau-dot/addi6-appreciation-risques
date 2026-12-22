@@ -61,7 +61,7 @@ export function EcranMesAffaires() {
         <BoutonTheme />
       </div>
       {logo && <img src={logo} alt="Logo" className="logo-grand" />}
-      <h1>Appréciation des risques EN ISO 12100</h1>
+      <h1>Appréciation des risques</h1>
       <p className="aide version">Version {__VERSION__}</p>
 
       {premierLancement && (

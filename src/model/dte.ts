@@ -1,4 +1,5 @@
 import type { Affaire, CotationDte, Tache } from './types';
+import { lireProfil, REF_DOCUMENT_DTE_DEFAUT } from './profil';
 
 // Méthode « Sans PL, guide DTE-127 », d'après le classeur
 // (DS6.1-03A - ANALYSE de RISQUE guide DTE-127, version corrigée du 22/12/2026) :
@@ -118,6 +119,7 @@ export const EVENEMENTS_DTE = [
 /** Passe une affaire neuve en méthode DTE-127 : la liste des dommages possibles devient celle du classeur. */
 export function enMethodeDte(a: Affaire, nouvelId: () => string): Affaire {
   a.methode = 'dte127';
+  a.identification.refDocument = lireProfil().refDocumentDte.trim() || REF_DOCUMENT_DTE_DEFAUT;
   a.referentiel.evenements = EVENEMENTS_DTE.map((libelle) => ({ id: nouvelId(), libelle }));
   return a;
 }

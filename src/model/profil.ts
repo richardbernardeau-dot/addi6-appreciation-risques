@@ -12,25 +12,34 @@ export interface Profil {
   dossierFournisseurs: string;
   /** Référence de document reprise sur les nouvelles affaires (cartouche et nom des fichiers). */
   refDocument: string;
+  /** Idem pour les affaires de la méthode « Sans PL, guide DTE-127 ». */
+  refDocumentDte: string;
 }
 
 /** Référence par défaut d'un poste neuf. */
 export const REF_DOCUMENT_DEFAUT = 'Appreciation des risques ISO 12100';
 /** Référence utilisée jusqu'à la v0.9 : conservée pour les profils déjà réglés. */
 const REF_DOCUMENT_ANCIENNE = 'DS6.1-04C - Risk Assessment ISO 12100';
+/** Référence par défaut d'un poste neuf, méthode sans PL. */
+export const REF_DOCUMENT_DTE_DEFAUT = 'Analyse de risque guide DTE-127';
+/** Référence ADDI6 du modèle DTE-127 : donnée aux profils qui utilisent déjà les références DS6.1-… */
+const REF_DOCUMENT_DTE_ADDI6 = 'DS6.1-03A - ANALYSE de RISQUE guide DTE-127';
 
 const CLE = 'addi6ar.profil';
 const ANCIENNE_CLE_REDACTEUR = 'addi6ar.redacteur';
 
 export function lireProfil(): Profil {
-  const vide: Profil = { societe: '', logo: '', redacteur: '', dossierClients: '', dossierFournisseurs: '', refDocument: REF_DOCUMENT_DEFAUT };
+  const vide: Profil = { societe: '', logo: '', redacteur: '', dossierClients: '', dossierFournisseurs: '', refDocument: REF_DOCUMENT_DEFAUT, refDocumentDte: REF_DOCUMENT_DTE_DEFAUT };
   if (typeof localStorage === 'undefined') return vide;
   try {
     const brut = localStorage.getItem(CLE);
     if (brut) {
       const lu = JSON.parse(brut) as Partial<Profil>;
       // Profil réglé avant la v0.9.3 : il gardait la référence d'origine.
-      return { ...vide, refDocument: REF_DOCUMENT_ANCIENNE, ...lu };
+      const p = { ...vide, refDocument: REF_DOCUMENT_ANCIENNE, ...lu };
+      // Profil réglé avant la v1.1.2 : référence sans PL déduite de la référence habituelle.
+      if (lu.refDocumentDte === undefined) p.refDocumentDte = p.refDocument.startsWith('DS6.1-') ? REF_DOCUMENT_DTE_ADDI6 : REF_DOCUMENT_DTE_DEFAUT;
+      return p;
     }
   } catch {
     /* profil illisible : on repart d'un profil vide */

@@ -64,3 +64,20 @@ describe('import d’un classeur DTE-127 (données fictives)', () => {
     expect(r.remarques.join(' ')).toContain('hors des listes');
   });
 });
+
+describe('référence des documents sans PL', () => {
+  const avec = async (profil: object | null) => {
+    const stock: Record<string, string> = profil ? { 'addi6ar.profil': JSON.stringify(profil) } : {};
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => stock[k] ?? null, setItem: () => {} };
+    const { nouvelleAffaire, nouvelId } = await import('../src/model/affaire');
+    const { enMethodeDte } = await import('../src/model/dte');
+    const ref = enMethodeDte(nouvelleAffaire(), nouvelId).identification.refDocument;
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    return ref;
+  };
+  it('poste neuf : référence neutre', async () => expect(await avec(null)).toBe('Analyse de risque guide DTE-127'));
+  it('profil aux références DS6.1 : modèle DS6.1-03A', async () =>
+    expect(await avec({ societe: 'X', refDocument: 'DS6.1-04C - Risk Assessment ISO 12100' })).toBe('DS6.1-03A - ANALYSE de RISQUE guide DTE-127'));
+  it('profil avec une autre référence : neutre', async () => expect(await avec({ societe: 'Y', refDocument: 'Ma ref' })).toBe('Analyse de risque guide DTE-127'));
+  it('profil réglé : sa valeur', async () => expect(await avec({ refDocument: 'A', refDocumentDte: 'Ma ref DTE' })).toBe('Ma ref DTE'));
+});
