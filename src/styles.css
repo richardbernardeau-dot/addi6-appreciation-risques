@@ -192,3 +192,18 @@ button { color: var(--texte); }
 button.principal { color: #fff; }
 .theme { min-width: 92px; }
 .theme-coin { position: fixed; top: 12px; right: 16px; }
+.boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ligne-terminee td { opacity: 0.55; }
+.libelle-grille { min-height: 32px; font-size: 13px; }
+.tableau-compact { width: auto; min-width: 320px; }
+.chiffres { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.chiffre { border: 1px solid var(--bord); border-radius: 8px; padding: 10px 16px; display: flex; flex-direction: column; min-width: 150px; background: var(--surface-2); }
+.chiffre strong { font-size: 22px; color: var(--titre); }
+.chiffre span { font-size: 12px; color: var(--gris); }
+.barre-niveau { position: relative; height: 22px; background: var(--ligne); border-radius: 4px; display: flex; align-items: center; }
+.barre-niveau-remplie { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.barre-niveau span { position: relative; padding-left: 8px; font-weight: 700; font-size: 12px; color: #1f2933; }
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.filtres select { width: auto; }
+.petit { font-size: 12px; color: var(--gris); }
+.lien-alerte { border: none; background: none; padding: 0; color: inherit; text-align: left; text-decoration: underline dotted; }

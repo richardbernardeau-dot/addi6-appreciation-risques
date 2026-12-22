@@ -39,8 +39,8 @@ et artefact `installateur-windows` dans l'onglet Actions.
 
 ## Lots
 
-1. Cœur : affaire, sous-ensembles, DATA, blocs, cotations, fichier d'affaire — **en cours**
-2. Synthèse complète, contrôles, documents manquants, référentiel modifiable
+1. Cœur : affaire, sous-ensembles, DATA, blocs, cotations, fichier d’affaire — fait (v0.1.x)
+2. Synthèse complète, contrôles, documents manquants, référentiel modifiable — fait (v0.2.0)
 3. Exports PDF A3 paysage et Excel au format rev3
 4. Photos, import d'un Excel rev3, confort de saisie
 5. Second utilisateur (verrou d'affaire)

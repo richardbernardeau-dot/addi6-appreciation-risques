@@ -9,11 +9,15 @@ import { EcranPageAccueil } from './ui/PageAccueil';
 import { EcranSousEnsembles } from './ui/SousEnsembles';
 import { EcranSynthese } from './ui/Synthese';
 import { EcranTaches } from './ui/Taches';
+import { EcranDocumentsManquants } from './ui/DocumentsManquants';
+import { EcranReferentiel } from './ui/Referentiel';
 import { DialogueNouvelleVersion } from './ui/NouvelleVersion';
 import { demander } from './ui/demander';
 import { BoutonTheme } from './ui/BoutonTheme';
 
-type Vue = { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' } | { ecran: 'analyse'; sousEnsembleId: string };
+type Vue =
+  | { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' | 'documents' | 'referentiel' }
+  | { ecran: 'analyse'; sousEnsembleId: string; tacheId?: string };
 
 export function App() {
   const { affaire, chemin, modifie, message, enregistrer, fermer } = useAffaire();
@@ -85,6 +89,9 @@ export function App() {
         })}
         <div className="nav-groupe">Résultats</div>
         {lien({ ecran: 'synthese' }, 'Synthèse des risques')}
+        {lien({ ecran: 'documents' }, `Documents manquants${affaire.documentsManquants.some((d) => d.etat !== 'recu') ? ` (${affaire.documentsManquants.filter((d) => d.etat !== 'recu').length})` : ''}`)}
+        <div className="nav-groupe">Paramètres</div>
+        {lien({ ecran: 'referentiel' }, 'Référentiel et Matrice ER')}
       </nav>
 
       <main className="contenu">
@@ -92,8 +99,10 @@ export function App() {
         {ecran === 'descriptif' && <EcranDescriptif />}
         {ecran === 'sous-ensembles' && <EcranSousEnsembles />}
         {ecran === 'taches' && <EcranTaches />}
-        {ecran === 'synthese' && <EcranSynthese allerA={(id) => setVue({ ecran: 'analyse', sousEnsembleId: id })} />}
-        {vueAnalyse && <EcranAnalyse key={vueAnalyse.sousEnsembleId} sousEnsembleId={vueAnalyse.sousEnsembleId} />}
+        {ecran === 'synthese' && <EcranSynthese allerA={(id, tacheId) => setVue({ ecran: 'analyse', sousEnsembleId: id, tacheId })} />}
+        {ecran === 'documents' && <EcranDocumentsManquants />}
+        {ecran === 'referentiel' && <EcranReferentiel />}
+        {vueAnalyse && <EcranAnalyse key={`${vueAnalyse.sousEnsembleId}-${vueAnalyse.tacheId ?? ''}`} sousEnsembleId={vueAnalyse.sousEnsembleId} tacheInitiale={vueAnalyse.tacheId} />}
       </main>
 
       {message && <div className="message">{message}</div>}

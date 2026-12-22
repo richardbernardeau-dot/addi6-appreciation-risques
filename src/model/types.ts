@@ -127,6 +127,8 @@ export interface DocumentManquant {
   id: Id;
   intitule: string;
   etat: 'a-demander' | 'demande' | 'recu';
+  /** Date de la demande (AAAA-MM-JJ), vide si pas encore demandé. */
+  dateDemande?: string;
   commentaire: string;
 }
 

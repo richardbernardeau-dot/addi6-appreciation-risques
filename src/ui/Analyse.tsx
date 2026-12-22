@@ -5,12 +5,12 @@ import type { Analyse, Cotation, Referentiel } from '../model/types';
 import { useAffaireOuverte } from '../state';
 import { Aide, Choix, Pastille, Section, Zone } from './champs';
 
-export function EcranAnalyse({ sousEnsembleId }: { sousEnsembleId: string }) {
+export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId: string; tacheInitiale?: string }) {
   const { affaire, modifier } = useAffaireOuverte();
   const se = affaire.sousEnsembles.find((s) => s.id === sousEnsembleId)!;
   const taches = tachesDe(affaire, sousEnsembleId);
   const num = numerotation(affaire);
-  const [choisie, setChoisie] = useState<string | null>(taches[0]?.id ?? null);
+  const [choisie, setChoisie] = useState<string | null>(tacheInitiale ?? taches[0]?.id ?? null);
   const tache = taches.find((t) => t.id === choisie) ?? taches[0];
   const ref = affaire.referentiel;
 

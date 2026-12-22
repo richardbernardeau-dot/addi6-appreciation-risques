@@ -1,4 +1,5 @@
 import { cotationVide } from './cotation';
+import { lireBibliotheque } from './bibliotheque';
 import { referentielParDefaut } from './referentiel';
 import type { Affaire, Analyse, SousEnsemble, Tache } from './types';
 
@@ -65,7 +66,7 @@ export function nouvelleAffaire(redacteur = ''): Affaire {
     sousEnsembles: [{ id: ID_AUTRES_RISQUES, nom: 'AUTRES RISQUES', autresRisques: true }],
     taches: [],
     documentsManquants: [],
-    referentiel: referentielParDefaut(),
+    referentiel: typeof localStorage === 'undefined' ? referentielParDefaut() : lireBibliotheque(),
     modifieLe: new Date().toISOString(),
     modifiePar: redacteur,
   };
