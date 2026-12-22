@@ -122,7 +122,7 @@ function pageDeGarde(a: Affaire, logo: string | null): Content[] {
     },
     bandeau('Objet de l’appréciation du risque'),
     {
-      text: 'L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par l’EN ISO 12100:2010.',
+      text: `L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par ${estDte(a) ? 'le guide DTE-127' : 'l’EN ISO 12100:2010'}.`,
     },
     {
       text: estDte(a)

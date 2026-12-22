@@ -114,7 +114,7 @@ function pageAccueil(wb: Workbook, a: Affaire, logo: { id: number; l: number; h:
   ecrire(ws, 'C10:M10', ou(i.machine), { fill: GRIS_CLAIR, font: { bold: true, size: 16, color: { argb: ROUGE } }, align: { vertical: 'middle' }, bord: false });
   const bandeau = (plage: string, t: string) => ecrire(ws, plage, t.toUpperCase(), { fill: ROUGE, font: { bold: true, color: { argb: 'FFFFFFFF' } }, align: { vertical: 'middle' }, bord: false });
   bandeau('B12:M12', 'Objet de l’appréciation du risque');
-  ecrire(ws, 'B13:M13', 'L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par l’EN ISO 12100:2010.', { bord: false });
+  ecrire(ws, 'B13:M13', `L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par ${estDte(a) ? 'le guide DTE-127' : 'l’EN ISO 12100:2010'}.`, { bord: false });
   ecrire(ws, 'B14:M14', estDte(a) ? 'Cotation du risque suivant le guide DTE-127 (Exposition × Fréquence × Gravité), sans détermination du PLr.' : 'La détermination du PLr (niveau de performance requis) est donnée à titre indicatif.', { font: { italic: true, color: { argb: ROUGE } }, bord: false });
 
   bandeau('B16:E16', 'Identification');
