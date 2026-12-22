@@ -1,4 +1,4 @@
-// Rapport PDF A3 paysage, fond clair, logo ADDI6 seul.
+// Rapport PDF A3 paysage, fond clair, avec le seul logo du profil de ce poste (aucun s'il n'est pas réglé).
 // Ordre : page de garde (avec l'historique des versions), descriptif et limites,
 // méthode de cotation, synthèse, un chapitre par sous-ensemble, documents manquants.
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
@@ -7,8 +7,9 @@ import { sousEnsemblesOrdonnes } from '../model/affaire';
 import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import type { ResultatCotation } from '../model/cotation';
-import { blocsDe, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, ou, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
-import { logoDataUrl } from './commun';
+import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, ou, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
+import { logoDuProfil } from './commun';
+import { lireProfil } from '../model/profil';
 
 const ROUGE = '#c8102e';
 const GRIS_FONCE = '#595959';
@@ -61,7 +62,7 @@ function champs(lignes: [string, string][], largeurLabel = 140): Content {
 }
 
 // ---------- Page de garde ----------
-function pageDeGarde(a: Affaire, logo: string): Content[] {
+function pageDeGarde(a: Affaire, logo: string | null): Content[] {
   const i = a.identification;
   const cartouche: [string, string][] = [
     ['Affaire', ou(i.numeroAffaire)],
@@ -87,7 +88,7 @@ function pageDeGarde(a: Affaire, logo: string): Content[] {
   return [
     {
       columns: [
-        { image: logo, width: 170, margin: [0, 0, 0, 0] },
+        logo ? { image: logo, fit: [170, 110], width: 170 } : { text: lireProfil().societe, width: 170, bold: true, fontSize: 14, color: GRIS_FONCE, margin: [0, 24, 0, 0] },
         {
           width: '*',
           stack: [
@@ -284,8 +285,8 @@ function tableCriteres(lignes: LigneCritere[], complet: boolean): Content {
     table: {
       widths: complet ? [56, 18, '*', 22] : [58, 14, '*', 18],
       body: lignes.map((l) => [
-        { text: l.critere, bold: true, fontSize: 7, color: GRIS_FONCE },
-        { text: l.code, alignment: 'center', bold: true, fontSize: 7.5 },
+        { text: l.critere, bold: true, fontSize: 7, color: GRIS_FONCE, fillColor: couleurCritere(l.code) ?? undefined },
+        { text: l.code, alignment: 'center', bold: true, fontSize: 7.5, fillColor: couleurCritere(l.code) ?? undefined },
         l.designation
           ? {
               text: complet && l.texte !== l.designation ? [{ text: l.designation, bold: true }, ` : ${l.texte.slice(l.designation.length + 3)}`] : [{ text: l.designation, bold: true }],
@@ -411,13 +412,13 @@ function documents(a: Affaire): Content[] {
   ];
 }
 
-export function definitionPdf(a: Affaire, logo: string, nomFichier: string): TDocumentDefinitions {
+export function definitionPdf(a: Affaire, logo: string | null, nomFichier: string): TDocumentDefinitions {
   const i = a.identification;
   return {
     pageSize: 'A3',
     pageOrientation: 'landscape',
     pageMargins: [28, 46, 28, 30],
-    info: { title: `Appréciation du risque – ${ou(i.machine, '')}`, author: ou(i.redacteur, ''), creator: 'ADDI6 Appréciation des risques' },
+    info: { title: `Appréciation du risque – ${ou(i.machine, '')}`, author: ou(i.redacteur, ''), creator: lireProfil().societe || 'Appréciation des risques' },
     defaultStyle: { font: 'Roboto', fontSize: 9, lineHeight: 1.12 },
     styles: { titre: { fontSize: 16, bold: true, color: ROUGE, margin: [0, 0, 0, 10] } },
     header: (page) =>
@@ -426,7 +427,7 @@ export function definitionPdf(a: Affaire, logo: string, nomFichier: string): TDo
         : {
             margin: [28, 12, 28, 0],
             columns: [
-              { image: logo, width: 52 },
+              logo ? { image: logo, fit: [70, 28], width: 70 } : { text: lireProfil().societe, width: 120, fontSize: 8, bold: true, color: GRIS_FONCE, margin: [0, 10, 0, 0] },
               { text: `APPRÉCIATION DU RISQUE – ${ou(i.machine, '').toUpperCase()}`, bold: true, color: ROUGE, fontSize: 11, alignment: 'center', margin: [0, 8, 0, 0] },
               { text: `${ou(i.refDocument, '')}  ·  Indice ${ou(i.indice)}  ·  ${dateFr(i.date)}`, alignment: 'right', fontSize: 8, color: GRIS_FONCE, margin: [0, 10, 0, 0], width: 260 },
             ],
@@ -444,11 +445,8 @@ export function definitionPdf(a: Affaire, logo: string, nomFichier: string): TDo
 
 /** Construit le PDF et le renvoie en base64. */
 export async function genererPdf(a: Affaire, nomFichier: string): Promise<string> {
-  const [{ default: pdfMake }, { default: vfs }, logo] = await Promise.all([
-    import('pdfmake/build/pdfmake'),
-    import('pdfmake/build/vfs_fonts'),
-    logoDataUrl(),
-  ]);
+  const [{ default: pdfMake }, { default: vfs }] = await Promise.all([import('pdfmake/build/pdfmake'), import('pdfmake/build/vfs_fonts')]);
+  const logo = logoDuProfil();
   pdfMake.addVirtualFileSystem(vfs);
   return pdfMake.createPdf(definitionPdf(a, logo, nomFichier)).getBase64();
 }

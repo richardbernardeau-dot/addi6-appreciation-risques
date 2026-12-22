@@ -6,8 +6,9 @@ import { nomDansData, sousEnsemblesOrdonnes } from '../model/affaire';
 import type { ResultatCotation } from '../model/cotation';
 import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
-import { logoDataUrl, versBase64 } from './commun';
-import { blocsDe, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
+import { logoDuProfil, tailleLogo, versBase64 } from './commun';
+import { lireProfil } from '../model/profil';
+import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
 
 const ROUGE = 'FFC8102E';
 const GRIS_FONCE = 'FF595959';
@@ -82,12 +83,15 @@ function largeurs(ws: Worksheet, l: number[]) {
 }
 
 // ---------- Page ACCUEIL ----------
-function pageAccueil(wb: Workbook, a: Affaire, logo: number) {
+function pageAccueil(wb: Workbook, a: Affaire, logo: { id: number; l: number; h: number } | null) {
   const ws = wb.addWorksheet('Page ACCUEIL');
   miseEnPage(ws);
   largeurs(ws, [2, 24, 28, 14, 14, 4, 12, 14, 40, 18, 2, 16, 34]);
   const i = a.identification;
-  ws.addImage(logo, { tl: { col: 1, row: 1 }, ext: { width: 200, height: 118 } });
+  if (logo) {
+    const k = Math.min(200 / logo.l, 118 / logo.h);
+    ws.addImage(logo.id, { tl: { col: 1, row: 1 }, ext: { width: Math.round(logo.l * k), height: Math.round(logo.h * k) } });
+  } else if (lireProfil().societe) ecrire(ws, 'B3:C3', lireProfil().societe, { font: { bold: true, size: 14, color: { argb: GRIS_FONCE } }, bord: false });
   ws.getRow(2).height = 30;
   ecrire(ws, 'D3:J3', 'APPRÉCIATION DU RISQUE', { font: { bold: true, size: 26, color: { argb: ROUGE } }, align: CENTRE, bord: false });
   ecrire(ws, 'D5:J5', 'Analyse de risque suivant la norme EN ISO 12100 et l’EN ISO 13849-1 (PLr)', { font: { color: { argb: GRIS_FONCE } }, align: CENTRE, bord: false });
@@ -247,13 +251,15 @@ function blocExcel(ws: Worksheet, b: BlocExport, r0: number) {
     const r = r1 + k;
     const lignesTexte = Math.max(Math.ceil(l.texte.length / 70), Math.ceil((b.criteresResiduel[k]?.texte.length ?? 0) / 50), 1);
     ws.getRow(r).height = Math.max(24, lignesTexte * 12.5 + 6);
-    ecrire(ws, `I${r}`, l.critere, { ...etiquette, font: { bold: true, size: 9 } });
-    ecrire(ws, `J${r}`, l.code, { align: CENTRE, font: { bold: true } });
+    const coul = couleurCritere(l.code);
+    ecrire(ws, `I${r}`, l.critere, { ...etiquette, fill: coul ? argb(coul) : GRIS_CLAIR, font: { bold: true, size: 9 } });
+    ecrire(ws, `J${r}`, l.code, { align: CENTRE, font: { bold: true }, fill: coul ? argb(coul) : undefined });
     ecrire(ws, `K${r}`, l.texte || null, { align: { vertical: 'middle', wrapText: true }, font: { size: 9 } });
     ecrire(ws, `L${r}`, l.valeur, { align: CENTRE });
   });
   const rp = r1 + b.criteresBrut.length;
-  ecrire(ws, `I${rp}:K${rp}`, `Somme des facteurs P (P calculé : ${b.brut.pCalcule ?? '?'}${an.forceP ? `, P retenu : ${an.forceP}` : ''})`, { ...etiquette, align: { horizontal: 'right', vertical: 'middle' } });
+  const coulP = couleurCritere(b.brut.p ?? '');
+  ecrire(ws, `I${rp}:K${rp}`, `Somme des facteurs P (P calculé : ${b.brut.pCalcule ?? '?'}${an.forceP ? `, P retenu : ${an.forceP}` : ''})`, { ...etiquette, fill: coulP ? argb(coulP) : GRIS_CLAIR, align: { horizontal: 'right', vertical: 'middle' } });
   ecrire(ws, `L${rp}`, b.sommeEvitement, { align: CENTRE, font: { bold: true } });
   ecrire(ws, `I${rp + 1}:K${rp + 1}`, 'HRN = Gravité × Fréquence × Somme P × Exposition', { ...etiquette, align: { horizontal: 'right', vertical: 'middle' } });
   ecrire(ws, `L${rp + 1}`, hrn(b.brut), styleNiveau(b.brut.niveau));
@@ -270,7 +276,8 @@ function blocExcel(ws: Worksheet, b: BlocExport, r0: number) {
   // Résiduel
   b.criteresResiduel.forEach((l, k) => {
     const r = r1 + k;
-    ecrire(ws, `Q${r}`, l.critere, { fill: 'FFDDEBF7', font: { bold: true, size: 9 }, align: { vertical: 'middle' } });
+    const coulRes = couleurCritere(l.code);
+    ecrire(ws, `Q${r}`, l.critere, { fill: coulRes ? argb(coulRes) : 'FFDDEBF7', font: { bold: true, size: 9 }, align: { vertical: 'middle' } });
     ecrire(ws, `R${r}`, l.texte || null, { align: { vertical: 'middle', wrapText: true }, font: { size: 9 } });
     ecrire(ws, `S${r}`, l.valeur, { align: CENTRE });
   });
@@ -406,10 +413,10 @@ function nomOnglet(nom: string, pris: Set<string>): string {
 export async function genererExcel(a: Affaire): Promise<string> {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = ou(a.identification.redacteur, 'ADDI6');
+  wb.creator = ou(a.identification.redacteur, lireProfil().societe || '');
   wb.created = new Date();
-  const logo = wb.addImage({ base64: await logoDataUrl(), extension: 'png' });
-  pageAccueil(wb, a, logo);
+  const image = logoDuProfil();
+  pageAccueil(wb, a, image ? { id: wb.addImage({ base64: image, extension: 'png' }), ...tailleLogo(image) } : null);
   descriptif(wb, a);
   synthese(wb, a);
   const pris = new Set(['page accueil', 'descriptif', 'synthèse risques', 'reference tables', 'matrice er', 'data', 'documents manquants']);

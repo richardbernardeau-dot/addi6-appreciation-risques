@@ -1,3 +1,4 @@
+import { lireProfil } from '../model/profil';
 import { estTauri } from '../storage/fichier';
 
 /** Octets → base64, par morceaux (un PDF fait plusieurs Mo). */
@@ -41,9 +42,14 @@ export async function enregistrerExport(
   return `${nom}.${ext}`;
 }
 
-/** Logo ADDI6 en data URL (seule identité visuelle des documents). */
-export async function logoDataUrl(): Promise<string> {
-  const r = await fetch('/logo-addi6.png');
-  const b = new Uint8Array(await r.arrayBuffer());
-  return `data:image/png;base64,${versBase64(b)}`;
+/** Logo du profil de ce poste (data URL PNG), ou null : sans profil, aucun logo n'est imprimé. */
+export function logoDuProfil(): string | null {
+  return lireProfil().logo || null;
+}
+
+/** Largeur et hauteur d'un PNG en data URL (lues dans l'en-tête IHDR). */
+export function tailleLogo(dataUrl: string): { l: number; h: number } {
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 1 + 44));
+  const u32 = (i: number) => ((bin.charCodeAt(i) << 24) | (bin.charCodeAt(i + 1) << 16) | (bin.charCodeAt(i + 2) << 8) | bin.charCodeAt(i + 3)) >>> 0;
+  return { l: u32(16) || 1, h: u32(20) || 1 };
 }

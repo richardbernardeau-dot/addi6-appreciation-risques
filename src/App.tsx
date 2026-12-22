@@ -1,3 +1,4 @@
+import { lireProfil } from './model/profil';
 import { aObtenir } from './model/affaire';
 import { useState } from 'react';
 import { sousEnsemblesOrdonnes, tachesDe } from './model/affaire';
@@ -45,7 +46,7 @@ export function App() {
   return (
     <div className="appli">
       <header className="barre">
-        <img src="/logo-addi6.png" alt="ADDI6" className="logo" />
+        {lireProfil().logo && <img src={lireProfil().logo} alt="Logo" className="logo" />}
         <div className="barre-titre">
           <strong>{titreAffaire(affaire)}</strong>
           <span className="barre-sous">

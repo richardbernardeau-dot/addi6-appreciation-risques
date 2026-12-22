@@ -1,15 +1,34 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BoutonTheme } from './BoutonTheme';
 import { nouvelleAffaire } from '../model/affaire';
 import { useAffaire } from '../state';
+import { enregistrerProfil, lireProfil } from '../model/profil';
+import { CarteProfil } from './Profil';
 import { lireRecents, ouvrirFichier, ouvrirRecent, peutOuvrirRecents } from '../storage/fichier';
 
-const CLE_REDACTEUR = 'addi6ar.redacteur';
 
 export function EcranMesAffaires() {
-  const { ouvrir } = useAffaire();
+  const { ouvrir, afficherMessage } = useAffaire();
+  const fichierImport = useRef<HTMLInputElement>(null);
+  const [importEnCours, setImportEnCours] = useState(false);
+
+  const importer = async (f: File) => {
+    setErreur(null);
+    setImportEnCours(true);
+    try {
+      const { importerRev3 } = await import('../import/rev3Excel');
+      const r = await importerRev3(await f.arrayBuffer(), f.name, redacteur);
+      ouvrir({ affaire: r.affaire, chemin: null });
+      afficherMessage(`${r.nbBlocs} blocs repris de « ${f.name} ». ${r.remarques.join(' ')} Enregistre l'affaire pour créer son fichier .addi6ar.`);
+    } catch (e) {
+      setErreur(`Import impossible : ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setImportEnCours(false);
+    }
+  };
   const [erreur, setErreur] = useState<string | null>(null);
-  const [redacteur, setRedacteur] = useState(() => localStorage.getItem(CLE_REDACTEUR) ?? 'R. BERNARDEAU');
+  const [redacteur, setRedacteur] = useState(() => lireProfil().redacteur);
+  const [logo, setLogo] = useState(() => lireProfil().logo);
   const recents = lireRecents();
 
   const tenter = async (fn: () => Promise<void>) => {
@@ -26,10 +45,16 @@ export function EcranMesAffaires() {
       <div className="theme-coin">
         <BoutonTheme />
       </div>
-      <img src="/logo-addi6.png" alt="ADDI6" className="logo-grand" />
+      {logo && <img src={logo} alt="Logo" className="logo-grand" />}
       <h1>Appréciation des risques EN ISO 12100</h1>
 
       <div className="cartes">
+        <CarteProfil
+          onChange={(p) => {
+            setRedacteur(p.redacteur);
+            setLogo(p.logo);
+          }}
+        />
         <div className="carte">
           <h2>Nouvelle affaire</h2>
           <label className="champ">
@@ -39,7 +64,7 @@ export function EcranMesAffaires() {
           <button
             className="principal"
             onClick={() => {
-              localStorage.setItem(CLE_REDACTEUR, redacteur);
+              enregistrerProfil({ ...lireProfil(), redacteur });
               ouvrir({ affaire: nouvelleAffaire(redacteur), chemin: null });
             }}
           >
@@ -55,6 +80,27 @@ export function EcranMesAffaires() {
             if (f) ouvrir(f);
           })}>
             Ouvrir…
+          </button>
+        </div>
+
+        <div className="carte">
+          <h2>Importer une analyse existante</h2>
+          <p className="aide">
+            Un classeur Excel au format rev3 (.xlsx). L'appli crée une nouvelle affaire ; le classeur n'est pas modifié.
+          </p>
+          <input
+            ref={fichierImport}
+            type="file"
+            accept=".xlsx,.xlsm"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void importer(f);
+            }}
+          />
+          <button className="principal" disabled={importEnCours} onClick={() => fichierImport.current?.click()}>
+            {importEnCours ? 'Lecture du classeur…' : 'Importer un Excel…'}
           </button>
         </div>
       </div>

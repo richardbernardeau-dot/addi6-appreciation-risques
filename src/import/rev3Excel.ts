@@ -1,0 +1,267 @@
+// Import d'une appréciation des risques existante au format Excel rev3.
+// On lit les valeurs affichées (résultats des formules), jamais les formules elles-mêmes,
+// et on reconstruit une affaire neuve : le classeur d'origine n'est pas modifié.
+import type { Cell, Workbook, Worksheet } from 'exceljs';
+import { aujourdhui, ID_AUTRES_RISQUES, nouvelId } from '../model/affaire';
+import { affaireDepuisBlocsRev3, type BlocRev3 } from '../model/rev3';
+import type { Affaire, DocumentManquant } from '../model/types';
+
+export interface ResultatImport {
+  affaire: Affaire;
+  /** Ce que l'utilisateur doit vérifier (libellés non reconnus…). */
+  remarques: string[];
+  nbBlocs: number;
+}
+
+/**
+ * Retire du classeur les dessins, zones de texte et images (copie en mémoire) :
+ * ExcelJS n'en a pas besoin pour lire les valeurs et échoue sur certaines formes.
+ */
+async function sansDessins(octets: ArrayBuffer): Promise<ArrayBuffer> {
+  const { unzipSync, zipSync, strFromU8, strToU8 } = await import('fflate');
+  const fichiers = unzipSync(new Uint8Array(octets));
+  for (const nom of Object.keys(fichiers)) {
+    if (/^xl\/(drawings|media|ctrlProps|activeX|embeddings)\//.test(nom)) delete fichiers[nom];
+    else if (/^xl\/worksheets\/sheet[^/]*\.xml$/.test(nom)) {
+      fichiers[nom] = strToU8(strFromU8(fichiers[nom]).replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|controls|oleObjects)\b[^>]*?(\/>|>[\s\S]*?<\/\1>)/g, ''));
+    } else if (/^xl\/worksheets\/_rels\/.*\.rels$/.test(nom)) {
+      fichiers[nom] = strToU8(strFromU8(fichiers[nom]).replace(/<Relationship\b[^>]*Type="[^"]*\/(drawing|vmlDrawing|image|ctrlProp|control|oleObject)"[^>]*\/>/g, ''));
+    } else if (nom === '[Content_Types].xml') {
+      fichiers[nom] = strToU8(strFromU8(fichiers[nom]).replace(/<Override\b[^>]*PartName="\/xl\/(drawings|media|ctrlProps|activeX|embeddings)\/[^"]*"[^>]*\/>/g, ''));
+    }
+  }
+  const z = zipSync(fichiers);
+  return z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer;
+}
+
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+function texte(c: Cell | undefined): string {
+  if (!c) return '';
+  const v = c.value as unknown;
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === 'object') {
+    const o = v as { result?: unknown; richText?: { text: string }[]; text?: string; error?: string };
+    if (o.richText) return o.richText.map((t) => t.text).join('').trim();
+    if ('result' in o) {
+      const r = o.result;
+      if (r instanceof Date) return r.toISOString().slice(0, 10);
+      if (r === null || r === undefined || typeof r === 'object') return '';
+      return String(r).trim();
+    }
+    if (o.text) return String(o.text).trim();
+    return '';
+  }
+  return String(v).trim();
+}
+
+const val = (ws: Worksheet, ref: string) => texte(ws.getCell(ref));
+const vide = (s: string) => (s ? s : null);
+
+/** Lignes d'en-tête de bloc : « HRN » en K et « Situation Dangereuse » en V. */
+function lignesDeBloc(ws: Worksheet): number[] {
+  const res: number[] = [];
+  for (let r = 1; r <= ws.rowCount; r++) {
+    if (norm(val(ws, `K${r}`)) === 'hrn' && norm(val(ws, `V${r}`)).startsWith('situation')) res.push(r);
+  }
+  return res;
+}
+
+function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean } {
+  const d = r + 1;
+  const er: string[] = [];
+  for (let k = d; k <= r + 10; k++) {
+    const t = val(ws, `AC${k}`);
+    if (t && !er.includes(t)) er.push(t);
+  }
+  const solution = (col: string) => {
+    for (let k = r + 6; k <= r + 10; k++) {
+      const t = val(ws, `${col}${k}`);
+      if (t && !/^solution\s*:?$/i.test(t)) return t.replace(/^solution\s*:\s*/i, '');
+    }
+    return null;
+  };
+  const scores = [3, 4, 5, 6, 7].map((k) => val(ws, `R${r + k}`).toUpperCase());
+  const nbB = scores.filter((x) => x === 'B').length;
+  const nbA = scores.filter((x) => x === 'A').length;
+  // Case de forçage (U28 de la rev3) : 2 = P2, seulement quand 2 facteurs B et au moins un A.
+  const forceP2 = val(ws, `U${r + 9}`) === '2' && nbB === 2 && nbA >= 1 && !scores.includes('C');
+  return {
+    sheet: ws.name,
+    operation: vide(val(ws, `B${d}`)),
+    tache: vide(val(ws, `G${d}`)),
+    situation: vide(val(ws, `W${d}`)),
+    er,
+    dispositifs: vide(val(ws, `AI${d}`)),
+    solutionDisp: solution('AI'),
+    mesures: vide(val(ws, `AM${d}`)),
+    solutionMes: solution('AM'),
+    gravite: vide(val(ws, `P${d}`)),
+    frequence: vide(val(ws, `P${r + 2}`)),
+    evitement: [3, 4, 5, 6, 7].map((k) => vide(val(ws, `P${r + k}`))),
+    exposition: vide(val(ws, `P${r + 10}`)),
+    res: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => vide(val(ws, `AS${r + k}`))),
+    forceP2,
+  };
+}
+
+/** Cherche une étiquette dans une feuille et renvoie la première valeur non vide à sa droite. */
+function aDroiteDe(ws: Worksheet | undefined, etiquette: string): string {
+  if (!ws) return '';
+  const cible = norm(etiquette);
+  let res = '';
+  ws.eachRow((row) => {
+    if (res) return;
+    row.eachCell((c) => {
+      if (res || norm(texte(c)) !== cible) return;
+      for (let k = Number(c.col) + 1; k <= Number(c.col) + 8; k++) {
+        const t = texte(row.getCell(k));
+        if (t && norm(t) !== cible) {
+          res = t;
+          return;
+        }
+      }
+    });
+  });
+  return res;
+}
+
+function feuille(wb: Workbook, nom: string): Worksheet | undefined {
+  return wb.worksheets.find((w) => norm(w.name) === norm(nom));
+}
+
+function lireDocuments(ws: Worksheet | undefined): DocumentManquant[] {
+  if (!ws) return [];
+  // Colonnes repérées par leur titre (ligne qui contient « Document »).
+  let entete = 0;
+  const col: Record<string, number> = {};
+  ws.eachRow((row, r) => {
+    if (entete) return;
+    row.eachCell((c) => {
+      const t = norm(texte(c));
+      if (t === 'document') entete = r;
+    });
+    if (entete)
+      row.eachCell((c) => {
+        const t = norm(texte(c));
+        if (t === 'document') col.doc = Number(c.col);
+        else if (t.startsWith('pourquoi') || t.startsWith('comment')) col.com = Number(c.col);
+        else if (t.startsWith('date de demande') || t.startsWith('demandé le')) col.date = Number(c.col);
+        else if (t.startsWith('reçu')) col.recu = Number(c.col);
+        else if (t === 'état' || t === 'etat') col.etat = Number(c.col);
+      });
+  });
+  if (!entete || !col.doc) return [];
+  const docs: DocumentManquant[] = [];
+  for (let r = entete + 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const intitule = texte(row.getCell(col.doc));
+    if (!intitule) continue;
+    const date = col.date ? texte(row.getCell(col.date)) : '';
+    const recu = col.recu ? texte(row.getCell(col.recu)) : '';
+    const etatTexte = col.etat ? norm(texte(row.getCell(col.etat))) : '';
+    const etat: DocumentManquant['etat'] =
+      recu || etatTexte.startsWith('reçu') ? 'recu' : etatTexte.startsWith('pas') ? 'non-necessaire' : date || etatTexte.startsWith('demand') ? 'demande' : 'a-demander';
+    docs.push({ id: nouvelId(), intitule, etat, dateDemande: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', commentaire: col.com ? texte(row.getCell(col.com)) : '' });
+  }
+  return docs;
+}
+
+export async function importerRev3(octets: ArrayBuffer, nomFichier: string, redacteur: string): Promise<ResultatImport> {
+  const { default: ExcelJS } = await import('exceljs');
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(await sansDessins(octets));
+
+  const blocs: (BlocRev3 & { forceP2: boolean })[] = [];
+  for (const ws of wb.worksheets) for (const r of lignesDeBloc(ws)) blocs.push(lireBloc(ws, r));
+  if (!blocs.length) throw new Error('Aucun bloc d’analyse trouvé : ce classeur ne semble pas être au format rev3 (en-têtes « HRN » et « Situation Dangereuse » des blocs).');
+
+  const a = affaireDepuisBlocsRev3(blocs);
+  const remarques: string[] = [];
+
+  // Forçage P2 (case U28) : repris avec une justification à compléter.
+  blocs.forEach((b, k) => {
+    if (b.forceP2) {
+      a.taches[k].analyse.forceP = 'P2';
+      a.taches[k].analyse.justificationForceP = 'Forçage repris de l’Excel : justification à compléter.';
+    }
+  });
+
+  // Libellés de cotation non reconnus dans le référentiel : à recoter à la main.
+  const nonReconnus = new Set<string>();
+  blocs.forEach((b, k) => {
+    const an = a.taches[k].analyse;
+    const verifier = (lib: string | null, id: string | null) => {
+      if (lib && !id) nonReconnus.add(lib);
+    };
+    verifier(b.gravite, an.initiale.gravite);
+    verifier(b.frequence, an.initiale.frequence);
+    b.evitement.forEach((l, i) => verifier(l, an.initiale.evitement[i]));
+    verifier(b.exposition, an.initiale.exposition);
+    verifier(b.res[0], an.apres.gravite);
+    verifier(b.res[1], an.apres.frequence);
+    b.res.slice(2, 7).forEach((l, i) => verifier(l, an.apres.evitement[i]));
+    verifier(b.res[7], an.apres.exposition);
+  });
+  if (nonReconnus.size)
+    remarques.push(
+      `${nonReconnus.size} libellé(s) de cotation absents du référentiel, laissés « à coter » : ${[...nonReconnus].map((l) => `« ${l.slice(0, 60)}${l.length > 60 ? '…' : ''} »`).join(', ')}.`,
+    );
+
+  // Page ACCUEIL, DESCRIPTIF, DATA, Documents manquants.
+  const acc = feuille(wb, 'Page ACCUEIL');
+  const desc = feuille(wb, 'DESCRIPTIF');
+  const id = a.identification;
+  id.redacteur = aDroiteDe(acc, 'Rédacteur') || redacteur;
+  id.numeroAffaire = aDroiteDe(acc, 'Affaire');
+  id.refDocument = aDroiteDe(acc, 'Réf. document');
+  id.indice = aDroiteDe(acc, 'Indice') || id.indice;
+  const date = aDroiteDe(acc, 'Date');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) id.date = date;
+  id.machine = aDroiteDe(acc, 'ENSEMBLE');
+  id.revuPar = aDroiteDe(desc, 'Revu par');
+  id.fabricant = aDroiteDe(desc, 'Manufacturer :');
+  a.versions = [{ id: nouvelId(), indice: id.indice, date: id.date || aujourdhui(), auteur: id.redacteur, motif: `Reprise de l’Excel « ${nomFichier} »` }];
+
+  a.documentsManquants = lireDocuments(feuille(wb, 'Documents manquants'));
+
+  // Commentaires des tâches depuis DATA (sous-ensemble, opération, tâche).
+  const data = feuille(wb, 'DATA');
+  if (data) {
+    let ent = 0;
+    const col: Record<string, number> = {};
+    data.eachRow((row, r) => {
+      if (ent) return;
+      row.eachCell((c) => {
+        const t = norm(texte(c));
+        if (t === 'sous-ensemble') {
+          ent = r;
+          col.se = Number(c.col);
+        }
+      });
+      if (ent)
+        row.eachCell((c) => {
+          const t = norm(texte(c));
+          if (t === 'operation' || t === 'opération') col.op = Number(c.col);
+          else if (t.startsWith('tache') || t.startsWith('tâche')) col.t = Number(c.col);
+          else if (t.startsWith('commentaire')) col.com = Number(c.col);
+        });
+    });
+    if (ent && col.t && col.com)
+      for (let r = ent + 1; r <= data.rowCount; r++) {
+        const row = data.getRow(r);
+        const com = texte(row.getCell(col.com));
+        if (!com) continue;
+        const se = norm(texte(row.getCell(col.se)));
+        const t = a.taches.find((x) => {
+          const nomSe = x.sousEnsembleId === ID_AUTRES_RISQUES ? 'tous' : norm(a.sousEnsembles.find((s) => s.id === x.sousEnsembleId)?.nom ?? '');
+          return norm(x.libelle) === norm(texte(row.getCell(col.t))) && (nomSe === se || (se === 'autres risques' && nomSe === 'tous')) && (!col.op || norm(x.operation) === norm(texte(row.getCell(col.op))));
+        });
+        if (t && !t.commentaire) t.commentaire = com;
+      }
+  }
+
+  remarques.push('Vérifie la page d’accueil et le descriptif : seules les cases repérées par leur étiquette ont été reprises.');
+  return { affaire: a, remarques, nbBlocs: blocs.length };
+}

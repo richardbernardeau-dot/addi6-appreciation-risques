@@ -213,9 +213,15 @@ function EvenementsRedoutes({ an, maj }: { an: Analyse; maj: (fn: (an: Analyse) 
   );
 }
 
+/** Niveau 1 (S1, F1, P1) en jaune, niveau 2 (S2, F2, P2) en rouge ; S0 ou non coté : neutre. */
+function niveauCritere(code: string | null): string {
+  const m = code?.match(/^[SFP]([12])/);
+  return m ? ` critere-n${m[1]}` : '';
+}
+
 function Critere({ lettre, titre, code, children }: { lettre: string; titre: string; code: string | null; children: React.ReactNode }) {
   return (
-    <fieldset className="critere">
+    <fieldset className={`critere${niveauCritere(code)}`}>
       <legend>
         <span className="critere-lettre">{lettre}</span> {titre}
         <span className={code ? 'critere-code' : 'critere-code critere-vide'}>{code ?? '?'}</span>

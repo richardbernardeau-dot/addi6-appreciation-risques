@@ -218,3 +218,17 @@ button.principal { color: #fff; }
 .carte-export h3 { margin: 0; color: var(--titre); }
 .carte-export p { margin: 0; flex: 1; line-height: 1.45; }
 .carte-export button { align-self: flex-start; }
+
+/* Couleur des critères selon leur niveau : 1 = jaune, 2 = rouge (teintes claires, code toujours écrit) */
+.critere-n1 { background: #fff6c7; border-color: #e6c84a; }
+.critere-n2 { background: #fbd5d5; border-color: #d97373; }
+.critere-n1 .critere-code { background: #f6c400; color: #1f2933; }
+.critere-n2 .critere-code { background: #c8102e; color: #ffffff; }
+:root[data-theme='sombre'] .critere-n1 { background: rgba(246, 196, 0, 0.16); border-color: rgba(246, 196, 0, 0.55); }
+:root[data-theme='sombre'] .critere-n2 { background: rgba(225, 73, 73, 0.18); border-color: rgba(225, 73, 73, 0.6); }
+
+/* Profil du poste */
+.carte-profil { grid-column: 1 / -1; }
+.profil-grille { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 14px; align-items: start; }
+.profil-logo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.profil-logo img { height: 48px; max-width: 160px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 6px; border: 1px solid var(--bord); }

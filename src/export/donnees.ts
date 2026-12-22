@@ -111,3 +111,13 @@ export function texteSur(hex: string): string {
   const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#000000' : '#ffffff';
 }
+
+export const JAUNE_CRITERE = '#FFF2A8';
+export const ROUGE_CRITERE = '#F8C4C4';
+
+/** Couleur d'une ligne de critère : niveau 1 (S1, F1, P1, facteur B) jaune, niveau 2 (S2, F2, P2, facteur C) rouge. */
+export function couleurCritere(code: string): string | null {
+  if (/^[SFP]1$/.test(code) || code === 'B') return JAUNE_CRITERE;
+  if (/^[SFP]2$/.test(code) || code === 'C') return ROUGE_CRITERE;
+  return null;
+}
