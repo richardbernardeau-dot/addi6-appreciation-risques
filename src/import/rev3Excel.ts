@@ -5,6 +5,7 @@ import { depuisTexte } from '../storage/fichier';
 import type { Cell, Workbook, Worksheet } from 'exceljs';
 import { aujourdhui, ID_AUTRES_RISQUES, nouvelId, nouvelleAffaire } from '../model/affaire';
 import { lireClasseurDte } from './dteExcel';
+import { calculer } from '../model/cotation';
 import { lireReferentielClasseur } from './referentielClasseur';
 import { affaireDepuisBlocsRev3, type BlocRev3 } from '../model/rev3';
 import type { Affaire, DocumentManquant } from '../model/types';
@@ -83,7 +84,7 @@ function lignesDeBloc(ws: Worksheet): number[] {
   return res;
 }
 
-function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean } {
+function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean; origine: string } {
   const d = r + 1;
   const er: string[] = [];
   for (let k = d; k <= r + 10; k++) {
@@ -118,7 +119,36 @@ function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean } {
     exposition: vide(val(ws, `P${r + 10}`)),
     res: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => vide(val(ws, `AS${r + k}`))),
     forceP2,
+    origine: cotationAffichee(ws, r),
   };
+}
+
+/**
+ * Cotation telle qu'affichée dans le bloc (HRN, niveau, PLr, SIL, code S F P, critères choisis).
+ * Sert aux classeurs d'une ancienne grille : elle est recopiée en commentaire, jamais convertie.
+ */
+function cotationAffichee(ws: Worksheet, r: number): string {
+  const d = r + 1;
+  const hrn = val(ws, `K${d}`);
+  if (!hrn || Number.isNaN(Number(hrn.replace(',', '.')))) return '';
+  const tete = [`HRN ${hrn.replace('.', ',')}`, val(ws, `L${d}`), val(ws, `M${d}`), val(ws, `N${d}`), val(ws, `S${d}`)].filter(Boolean).join(' · ');
+  const criteres: string[] = [];
+  let evitement = false;
+  for (let k = d; k <= r + 10 && norm(val(ws, `K${k}`)) !== 'hrn'; k++) {
+    const code = val(ws, `O${k}`);
+    const lib = val(ws, `P${k}`);
+    const v = val(ws, `T${k}`);
+    if (/^possibilit/i.test(code) || /^possibilit/i.test(lib)) {
+      evitement = true;
+      continue;
+    }
+    if (!lib || /^p1,p2/i.test(code)) continue;
+    if (evitement) {
+      criteres.push(`Évitement ${lib}${code ? ` (${code.replace('.', ',')})` : ''}`);
+      evitement = false;
+    } else criteres.push(`${code && code.length <= 4 ? `${code} ` : ''}${lib}${v ? ` (${v.replace('.', ',')})` : ''}`);
+  }
+  return `${tete}${criteres.length ? ` ; ${criteres.join(' ; ')}` : ''}`;
 }
 
 /** Cherche une étiquette dans une feuille et renvoie la première valeur non vide à sa droite. */
@@ -213,7 +243,7 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
   const dte = lireClasseurDte(wb, nomFichier, redacteur);
   if (dte) return dte;
 
-  const blocs: (BlocRev3 & { forceP2: boolean })[] = [];
+  const blocs: (BlocRev3 & { forceP2: boolean; origine: string })[] = [];
   for (const ws of wb.worksheets) for (const r of lignesDeBloc(ws)) blocs.push(lireBloc(ws, r));
   if (!blocs.length) throw new Error('Aucun bloc d’analyse trouvé : ce classeur ne semble pas être au format rev3 (en-têtes « HRN » et « Situation Dangereuse » des blocs).');
 
@@ -239,6 +269,19 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
     }
   });
 
+  // Ancienne grille : cotation du bloc non reconnue, on recopie celle de l'Excel en commentaire (à refaire).
+  let anciennes = 0;
+  blocs.forEach((b, k) => {
+    const t = a.taches[k];
+    if (!b.origine || calculer(a.referentiel, t.analyse.initiale, t.analyse.forceP).complete) return;
+    t.commentaire = `Cotation d'origine (ancienne grille, à refaire) : ${b.origine}`;
+    anciennes++;
+  });
+  if (anciennes)
+    remarques.push(
+      `${anciennes} tâche(s) cotée(s) avec une ancienne grille : la cotation est à refaire. Celle de l'Excel est recopiée en commentaire de chaque tâche (onglet « Opérations et tâches »).`,
+    );
+
   // Libellés de cotation non reconnus dans le référentiel : à recoter à la main.
   const nonReconnus = new Set<string>();
   blocs.forEach((b, k) => {
@@ -255,14 +298,15 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
     b.res.slice(2, 7).forEach((l, i) => verifier(l, an.apres.evitement[i]));
     verifier(b.res[7], an.apres.exposition);
   });
-  if (nonReconnus.size)
+  if (nonReconnus.size && anciennes < blocs.length)
     remarques.push(
       `${nonReconnus.size} libellé(s) de cotation absents du référentiel, laissés « à coter » : ${[...nonReconnus].map((l) => `« ${l.slice(0, 60)}${l.length > 60 ? '…' : ''} »`).join(', ')}.`,
     );
 
   // Page ACCUEIL, DESCRIPTIF, DATA, Documents manquants.
-  const acc = feuille(wb, 'Page ACCUEIL');
   const desc = feuille(wb, 'DESCRIPTIF');
+  // Anciens classeurs : pas de « Page ACCUEIL », le cartouche est en tête du DESCRIPTIF.
+  const acc = feuille(wb, 'Page ACCUEIL') ?? desc;
   const id = a.identification;
   id.redacteur = aDroiteDe(acc, 'Rédacteur') || redacteur;
   id.numeroAffaire = aDroiteDe(acc, 'Affaire');
@@ -309,7 +353,7 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
           const nomSe = x.sousEnsembleId === ID_AUTRES_RISQUES ? 'tous' : norm(a.sousEnsembles.find((s) => s.id === x.sousEnsembleId)?.nom ?? '');
           return norm(x.libelle) === norm(texte(row.getCell(col.t))) && (nomSe === se || (se === 'autres risques' && nomSe === 'tous')) && (!col.op || norm(x.operation) === norm(texte(row.getCell(col.op))));
         });
-        if (t && !t.commentaire) t.commentaire = com;
+        if (t) t.commentaire = t.commentaire ? `${com}\n${t.commentaire}` : com;
       }
   }
 
