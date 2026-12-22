@@ -211,3 +211,10 @@ button.principal { color: #fff; }
 /* Valeur de cotation : désignation dans la liste, explication dessous */
 .choix-cotation { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .choix-cotation .explication { font-size: 12px; color: var(--gris); line-height: 1.35; }
+
+/* Exports */
+.cartes-export { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+.carte-export { border: 1px solid var(--bord); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+.carte-export h3 { margin: 0; color: var(--titre); }
+.carte-export p { margin: 0; flex: 1; line-height: 1.45; }
+.carte-export button { align-self: flex-start; }

@@ -19,6 +19,22 @@ fn ecrire_fichier(chemin: String, contenu: String) -> Result<(), String> {
     fs::rename(&tmp, &cible).map_err(|e| format!("Écriture impossible de {chemin} : {e}"))
 }
 
+/// Écrit un export (PDF, Excel) reçu en base64. Même principe : temporaire puis renommage.
+#[tauri::command]
+fn ecrire_binaire(chemin: String, base64: String) -> Result<(), String> {
+    use base64::Engine;
+    let octets = base64::engine::general_purpose::STANDARD
+        .decode(base64.as_bytes())
+        .map_err(|e| format!("Données d'export invalides : {e}"))?;
+    let cible = PathBuf::from(&chemin);
+    let tmp = cible.with_extension("export.tmp");
+    fs::write(&tmp, octets).map_err(|e| format!("Écriture impossible de {chemin} : {e}"))?;
+    fs::rename(&tmp, &cible).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        format!("Écriture impossible de {chemin} (fichier ouvert dans un autre logiciel ?) : {e}")
+    })
+}
+
 /// Copie le fichier dans le sous-dossier « archives » voisin, sans jamais écraser une archive.
 #[tauri::command]
 fn archiver_fichier(chemin: String) -> Result<String, String> {
@@ -44,7 +60,7 @@ fn archiver_fichier(chemin: String) -> Result<String, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![lire_fichier, ecrire_fichier, archiver_fichier])
+        .invoke_handler(tauri::generate_handler![lire_fichier, ecrire_fichier, ecrire_binaire, archiver_fichier])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'appli");
 }

@@ -12,12 +12,13 @@ import { EcranSynthese } from './ui/Synthese';
 import { EcranTaches } from './ui/Taches';
 import { EcranDocumentsManquants } from './ui/DocumentsManquants';
 import { EcranReferentiel } from './ui/Referentiel';
+import { EcranExports } from './ui/Exports';
 import { DialogueNouvelleVersion } from './ui/NouvelleVersion';
 import { demander } from './ui/demander';
 import { BoutonTheme } from './ui/BoutonTheme';
 
 type Vue =
-  | { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' | 'documents' | 'referentiel' }
+  | { ecran: 'accueil' | 'descriptif' | 'sous-ensembles' | 'taches' | 'synthese' | 'documents' | 'referentiel' | 'exports' }
   | { ecran: 'analyse'; sousEnsembleId: string; tacheId?: string };
 
 export function App() {
@@ -91,6 +92,7 @@ export function App() {
         <div className="nav-groupe">Résultats</div>
         {lien({ ecran: 'synthese' }, 'Synthèse des risques')}
         {lien({ ecran: 'documents' }, `Documents manquants${affaire.documentsManquants.some(aObtenir) ? ` (${affaire.documentsManquants.filter(aObtenir).length})` : ''}`)}
+        {lien({ ecran: 'exports' }, 'Exports PDF et Excel')}
         <div className="nav-groupe">Paramètres</div>
         {lien({ ecran: 'referentiel' }, 'Référentiel et Matrice ER')}
       </nav>
@@ -103,6 +105,7 @@ export function App() {
         {ecran === 'synthese' && <EcranSynthese allerA={(id, tacheId) => setVue({ ecran: 'analyse', sousEnsembleId: id, tacheId })} />}
         {ecran === 'documents' && <EcranDocumentsManquants />}
         {ecran === 'referentiel' && <EcranReferentiel />}
+        {ecran === 'exports' && <EcranExports />}
         {vueAnalyse && <EcranAnalyse key={`${vueAnalyse.sousEnsembleId}-${vueAnalyse.tacheId ?? ''}`} sousEnsembleId={vueAnalyse.sousEnsembleId} tacheInitiale={vueAnalyse.tacheId} />}
       </main>
 

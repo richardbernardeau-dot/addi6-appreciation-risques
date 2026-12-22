@@ -8,7 +8,7 @@ import type { Affaire } from '../model/types';
 
 export const EXTENSION = 'addi6ar';
 
-const estTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+export const estTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export function versTexte(a: Affaire): string {
   return JSON.stringify(a, null, 1);

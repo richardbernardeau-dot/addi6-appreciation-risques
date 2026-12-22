@@ -3,7 +3,7 @@ import type { Descriptif, Equipement } from '../model/types';
 import { useAffaireOuverte } from '../state';
 import { Aide, Champ, Section, Zone } from './champs';
 
-const LIMITES: { cle: keyof Omit<Descriptif, 'equipements'>; label: string; aide: string }[] = [
+export const LIMITES: { cle: keyof Omit<Descriptif, 'equipements'>; label: string; aide: string }[] = [
   { cle: 'methode', label: 'Méthode', aide: 'Démarche suivie, grille de cotation, personnes rencontrées.' },
   { cle: 'usagePrevu', label: 'Utilisation prévue (§5.3)', aide: 'Fonction de la machine, produits, cadences, modes de marche.' },
   { cle: 'mauvaisUsage', label: 'Mauvais usage raisonnablement prévisible (§5.3)', aide: 'Comportements prévisibles hors usage prévu.' },
@@ -13,7 +13,7 @@ const LIMITES: { cle: keyof Omit<Descriptif, 'equipements'>; label: string; aide
   { cle: 'operateurs', label: 'Opérateurs concernés', aide: 'Conducteurs, régleurs, maintenance, nettoyage, sous-traitants ; formation et qualification.' },
 ];
 
-const COLONNES: { cle: keyof Omit<Equipement, 'id'>; label: string }[] = [
+export const COLONNES: { cle: keyof Omit<Equipement, 'id'>; label: string }[] = [
   { cle: 'nom', label: 'Désignation' },
   { cle: 'fabricant', label: 'Fabricant' },
   { cle: 'type', label: 'Type' },
