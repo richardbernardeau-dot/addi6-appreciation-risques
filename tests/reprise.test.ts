@@ -27,3 +27,24 @@ describe('reprise depuis la base', () => {
     expect(arbre(l)).toHaveLength(1);
   });
 });
+
+describe('retex entre méthodes', () => {
+  it('une ligne ISO insérée dans une affaire DTE-127 ne garde que sous-ensemble, opération et tâche', async () => {
+    const { nouvelleAffaire, nouvelId } = await import('../src/model/affaire');
+    const { enMethodeDte } = await import('../src/model/dte');
+    const { insererLignes } = await import('../src/model/reprise');
+    const a = enMethodeDte(nouvelleAffaire(), nouvelId);
+    const e = {
+      id: 'x', machine: 'Presse', sousEnsemble: 'OUTIL', operation: 'Réglage', tache: 'Changer l’outil', situation: 'Main dans l’outil',
+      evenements: ['Écrasement'], dispositifs: 'Protecteur', solutionDispositifs: '', mesures: 'Consignation', solutionMesures: '', auteur: 'A', date: '2026-12-22',
+    };
+    const r = insererLignes(a, [e]);
+    expect(r.autreMethode).toBe(1);
+    const t = a.taches.find((x) => x.id === r.ajoutees[0])!;
+    expect([t.operation, t.libelle, t.analyse.situation, t.analyse.mesures, t.analyse.evenements.length]).toEqual(['Réglage', 'Changer l’outil', '', '', 0]);
+    expect(a.sousEnsembles.some((s) => s.nom === 'OUTIL')).toBe(true);
+    const r2 = insererLignes(a, [{ ...e, id: 'y', tache: 'Autre', methode: 'dte127' as const, mode: 'REGLAGE' }]);
+    const t2 = a.taches.find((x) => x.id === r2.ajoutees[0])!;
+    expect([r2.autreMethode, t2.mode, t2.analyse.situation]).toEqual([0, 'REGLAGE', 'Main dans l’outil']);
+  });
+});

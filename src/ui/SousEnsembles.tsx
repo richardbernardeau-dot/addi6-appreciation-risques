@@ -20,7 +20,7 @@ export function EcranSousEnsembles() {
     setReprise(false);
     afficherMessage(
       `${r.ajoutees.length} tâche(s) reprise(s) de ta base${r.sousEnsemblesCrees.length ? `, sous-ensemble(s) créé(s) : ${r.sousEnsemblesCrees.join(', ')}` : ''}.` +
-        `${r.ignorees ? ` ${r.ignorees} déjà présente(s), ignorée(s).` : ''} La cotation reste à faire dans chaque bloc.`,
+        `${r.ignorees ? ` ${r.ignorees} déjà présente(s), ignorée(s).` : ''}${r.autreMethode ? ` ${r.autreMethode} venue(s) de l'autre méthode : seules l'opération et la tâche sont reprises.` : ''} La cotation reste à faire dans chaque bloc.`,
     );
   };
   const ses = sousEnsemblesOrdonnes(affaire);

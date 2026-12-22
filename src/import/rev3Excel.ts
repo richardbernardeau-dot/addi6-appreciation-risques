@@ -4,6 +4,7 @@
 import { depuisTexte } from '../storage/fichier';
 import type { Cell, Workbook, Worksheet } from 'exceljs';
 import { aujourdhui, ID_AUTRES_RISQUES, nouvelId, nouvelleAffaire } from '../model/affaire';
+import { lireClasseurDte } from './dteExcel';
 import { lireReferentielClasseur } from './referentielClasseur';
 import { affaireDepuisBlocsRev3, type BlocRev3 } from '../model/rev3';
 import type { Affaire, DocumentManquant } from '../model/types';
@@ -40,7 +41,7 @@ const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
 const isoDate = (d: Date) => (Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10));
 
-function texte(c: Cell | undefined): string {
+export function texte(c: Cell | undefined): string {
   if (!c) return '';
   const v = c.value as unknown;
   if (v === null || v === undefined) return '';
@@ -111,7 +112,7 @@ function lireBloc(ws: Worksheet, r: number): BlocRev3 & { forceP2: boolean } {
 }
 
 /** Cherche une étiquette dans une feuille et renvoie la première valeur non vide à sa droite. */
-function aDroiteDe(ws: Worksheet | undefined, etiquette: string, valide: (v: string) => boolean = (v) => !/:\s*$/.test(v)): string {
+export function aDroiteDe(ws: Worksheet | undefined, etiquette: string, valide: (v: string) => boolean = (v) => !/:\s*$/.test(v)): string {
   if (!ws) return '';
   const sansDeuxPoints = (t: string) => norm(t).replace(/\s*:\s*$/, '');
   const cible = sansDeuxPoints(etiquette);
@@ -197,6 +198,10 @@ export async function importerRev3(octets: ArrayBuffer, nomFichier: string, reda
       ],
     };
   }
+
+  // Classeur « Sans PL, guide DTE-127 » (en-têtes MODE, OPERATION, TACHES… SCORE).
+  const dte = lireClasseurDte(wb, nomFichier, redacteur);
+  if (dte) return dte;
 
   const blocs: (BlocRev3 & { forceP2: boolean })[] = [];
   for (const ws of wb.worksheets) for (const r of lignesDeBloc(ws)) blocs.push(lireBloc(ws, r));

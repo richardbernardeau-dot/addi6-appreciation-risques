@@ -381,7 +381,10 @@ function ListeEntrees({
                 }}
               />
             </td>
-            <td>{e.machine}</td>
+            <td>
+              {e.machine}
+              {e.methode === 'dte127' && <span className="methode-badge">DTE-127</span>}
+            </td>
             <td>{e.operation}</td>
             <td>{e.tache}</td>
             <td className="petit">{e.situation}</td>

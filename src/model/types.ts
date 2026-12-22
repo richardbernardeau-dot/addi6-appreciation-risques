@@ -91,6 +91,19 @@ export interface Analyse {
   apres: Cotation;
   /** Photos du bloc, réduites à l'ajout (JPEG en data URL). Absent dans les fichiers anciens. */
   photos?: Photo[];
+  /** Cotation « Sans PL, guide DTE-127 » (affaires de cette méthode seulement). */
+  dte?: CotationDte;
+}
+
+/** Notes DTE-127 : E (1-5), F (1-4), G (1-4) ; résiduel avec la Maîtrise M (1-4). null = non noté. */
+export interface CotationDte {
+  e: number | null;
+  f: number | null;
+  g: number | null;
+  m: number | null;
+  er: number | null;
+  fr: number | null;
+  gr: number | null;
 }
 
 /** Photo d'un bloc d'analyse. Jamais versée dans la base de retour d'expérience. */
@@ -110,6 +123,8 @@ export interface Tache {
   operation: string;
   libelle: string;
   commentaire: string;
+  /** Mode de marche (méthode DTE-127) : NORMAL, REGLAGE, MAINTENANCE, NETTOYAGE… */
+  mode?: string;
   analyse: Analyse;
 }
 
@@ -179,6 +194,8 @@ export interface Descriptif {
   equipements: Equipement[];
 }
 
+export type Methode = 'iso12100' | 'dte127';
+
 export interface Affaire {
   format: 'addi6-ar';
   /** 1 : v0.1–v0.2.0 ; 2 : désignation et explication séparées. */
@@ -191,6 +208,8 @@ export interface Affaire {
   taches: Tache[];
   documentsManquants: DocumentManquant[];
   referentiel: Referentiel;
+  /** Méthode de cotation, choisie à la création : absent = EN ISO 12100 avec PLr. */
+  methode?: Methode;
   modifieLe: string;
   modifiePar: string;
 }

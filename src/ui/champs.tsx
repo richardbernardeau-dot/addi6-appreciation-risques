@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { NiveauRisque } from '../model/types';
+import type { NiveauAffiche } from '../model/resultats';
 
 export function Champ({ label, children, large }: { label: string; children: ReactNode; large?: boolean }) {
   return (
@@ -48,10 +48,10 @@ export function Choix<T extends string>({
 }
 
 /** Pastille de niveau de risque aux couleurs de la rev3. */
-export function Pastille({ niveau, hrn, vide = 'À coter' }: { niveau: NiveauRisque | null; hrn: number | null; vide?: string }) {
+export function Pastille({ niveau, hrn, vide = 'À coter' }: { niveau: NiveauAffiche | null; hrn: number | null; vide?: string }) {
   if (!niveau || hrn === null) return <span className="pastille pastille-vide">{vide}</span>;
   return (
-    <span className="pastille" style={{ background: niveau.couleur }} title={`Délai d'action : ${niveau.delai}`}>
+    <span className="pastille" style={{ background: niveau.couleur, color: niveau.texte }} title={niveau.delai ? `Délai d'action : ${niveau.delai}` : undefined}>
       {formatHRN(hrn)} · {niveau.libelle}
     </span>
   );

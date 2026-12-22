@@ -1,7 +1,7 @@
 // Base de retour d'expérience (retex) : une base par personne, sur son PC.
 // On y verse des blocs relus, sans client, sans n° d'affaire, sans photo et SANS cotation :
 // elle sert à proposer situations, événements et mesures déjà rencontrés ; la cotation est toujours refaite.
-import type { Affaire, Tache } from './types';
+import type { Affaire, Methode, Tache } from './types';
 
 export interface EntreeRetex {
   id: string;
@@ -22,6 +22,18 @@ export interface EntreeRetex {
   date: string;
   /** Tâche d'origine : un nouveau versement de la même tâche remplace l'entrée. */
   origine?: string;
+  /** Méthode de l'affaire d'origine ; absent = EN ISO 12100 avec PLr (bases d'avant la v1.1). */
+  methode?: Methode;
+  /** Mode de marche (méthode DTE-127). */
+  mode?: string;
+}
+
+/** Même méthode que l'affaire : toute la ligne sert. Sinon, seuls sous-ensemble, opération et tâche (choix, 22/12/2026). */
+export const memeMethode = (e: EntreeRetex, a: Pick<Affaire, 'methode'>) => (e.methode ?? 'iso12100') === (a.methode ?? 'iso12100');
+
+export function adapterEntree(e: EntreeRetex, a: Pick<Affaire, 'methode'>): EntreeRetex {
+  if (memeMethode(e, a)) return e;
+  return { ...e, situation: '', evenements: [], dispositifs: '', solutionDispositifs: '', mesures: '', solutionMesures: '', mode: undefined };
 }
 
 export interface BaseRetex {
@@ -57,6 +69,7 @@ export function entreeDepuisTache(a: Affaire, t: Tache, machine: string, auteur:
     auteur,
     date,
     origine: t.id,
+    ...(a.methode === 'dte127' ? { methode: 'dte127' as const, mode: t.mode ?? '' } : {}),
   };
 }
 

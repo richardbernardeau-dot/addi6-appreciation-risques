@@ -1,3 +1,4 @@
+import { estDte, tacheCotee } from './model/dte';
 import { lireProfil } from './model/profil';
 import { aObtenir } from './model/affaire';
 import { useState } from 'react';
@@ -51,7 +52,10 @@ export function App() {
       <header className="barre">
         {lireProfil().logo && <img src={lireProfil().logo} alt="Logo" className="logo" />}
         <div className="barre-titre">
-          <strong>{titreAffaire(affaire)}</strong>
+          <strong>
+            {titreAffaire(affaire)}
+            {estDte(affaire) && <span className="methode-badge">Sans PL · DTE-127</span>}
+          </strong>
           <span className="barre-sous">
             Indice {affaire.identification.indice} · {chemin ?? 'pas encore enregistrée'} · appli v{__VERSION__}
           </span>
@@ -82,7 +86,7 @@ export function App() {
         <div className="nav-groupe">Analyse</div>
         {ses.map((se) => {
           const taches = tachesDe(affaire, se.id);
-          const aCoter = taches.filter((t) => !calculer(affaire.referentiel, t.analyse.initiale, t.analyse.forceP).complete).length;
+          const aCoter = taches.filter((t) => !tacheCotee(affaire, t, (x) => calculer(affaire.referentiel, x.analyse.initiale, x.analyse.forceP).complete)).length;
           return (
             <div key={se.id}>
               {lien(
@@ -100,7 +104,7 @@ export function App() {
         {lien({ ecran: 'exports' }, 'Exports PDF et Excel')}
         {lien({ ecran: 'retex' }, "Retour d'expérience")}
         <div className="nav-groupe">Paramètres</div>
-        {lien({ ecran: 'referentiel' }, 'Référentiel et Matrice ER')}
+        {lien({ ecran: 'referentiel' }, estDte(affaire) ? 'Critères et dommages possibles' : 'Référentiel et Matrice ER')}
       </nav>
 
       <main className="contenu">

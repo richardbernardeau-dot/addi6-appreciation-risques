@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { BoutonTheme } from './BoutonTheme';
-import { nouvelleAffaire } from '../model/affaire';
+import { nouvelId, nouvelleAffaire } from '../model/affaire';
+import { enMethodeDte, NOMS_METHODES } from '../model/dte';
+import type { Methode } from '../model/types';
 import { useAffaire } from '../state';
 import { enregistrerProfil, lireProfil } from '../model/profil';
 import { CarteProfil } from './Profil';
@@ -36,6 +38,7 @@ export function EcranMesAffaires() {
   };
   const [erreur, setErreur] = useState<string | null>(null);
   const [redacteur, setRedacteur] = useState(() => lireProfil().redacteur);
+  const [methode, setMethode] = useState<Methode>('iso12100');
   const [logo, setLogo] = useState(() => lireProfil().logo);
   const recents = lireRecents();
   const [premierLancement] = useState(() => {
@@ -82,11 +85,28 @@ export function EcranMesAffaires() {
             <span className="champ-label">Rédacteur</span>
             <input value={redacteur} onChange={(e) => setRedacteur(e.target.value)} />
           </label>
+          <div className="champ">
+            <span className="champ-label">Méthode de cotation</span>
+            <div className="choix-methode">
+              {(['iso12100', 'dte127'] as const).map((m) => (
+                <label key={m}>
+                  <input type="radio" name="methode" checked={methode === m} onChange={() => setMethode(m)} /> {NOMS_METHODES[m]}
+                </label>
+              ))}
+            </div>
+            <span className="aide">
+              {methode === 'dte127'
+                ? 'Score E × F × G, résiduel (E × F × G) ÷ Maîtrise, sans graphe PL. Choix définitif pour cette affaire.'
+                : 'Gravité, fréquence, probabilité, HRN et PLr. Choix définitif pour cette affaire.'}
+            </span>
+          </div>
           <button
             className="principal"
             onClick={() => {
               enregistrerProfil({ ...lireProfil(), redacteur });
-              setRangement({ titre: 'Nouvelle affaire', affaire: nouvelleAffaire(redacteur) });
+              const nouvelle = nouvelleAffaire(redacteur);
+              if (methode === 'dte127') enMethodeDte(nouvelle, nouvelId);
+              setRangement({ titre: 'Nouvelle affaire', affaire: nouvelle });
             }}
           >
             Créer
@@ -107,7 +127,7 @@ export function EcranMesAffaires() {
         <div className="carte">
           <h2>Importer une analyse existante</h2>
           <p className="aide">
-            Un classeur Excel au format rev3 (.xlsx). L'appli crée une nouvelle affaire ; le classeur n'est pas modifié.
+            Un classeur Excel (.xlsx) au format rev3 ou DTE-127 (la méthode est reconnue). L'appli crée une nouvelle affaire ; le classeur n'est pas modifié.
           </p>
           <input
             ref={fichierImport}

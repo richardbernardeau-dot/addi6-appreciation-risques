@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { nouvelId } from '../model/affaire';
-import { propositions, type BaseRetex, type EntreeRetex } from '../model/retex';
+import { memeMethode, propositions, type BaseRetex, type EntreeRetex } from '../model/retex';
 import type { Analyse, Tache } from '../model/types';
 import { useAffaireOuverte } from '../state';
 
@@ -12,7 +12,8 @@ export function SuggestionsRetex({ base, tache, maj }: { base: BaseRetex | null;
   const { affaire, modifier, afficherMessage } = useAffaireOuverte();
   const [ouvert, setOuvert] = useState(false);
   if (!base?.entrees.length) return null;
-  const props = propositions(base, { machine: affaire.identification.machine, operation: tache.operation, tache: tache.libelle }, tache.id);
+  // Lignes d'une autre méthode : seuls sous-ensemble, opération et tâche se partagent, rien à reprendre ici.
+  const props = propositions(base, { machine: affaire.identification.machine, operation: tache.operation, tache: tache.libelle }, tache.id).filter(({ entree }) => memeMethode(entree, affaire));
   if (!props.length) return null;
 
   const reprendre = (e: EntreeRetex) => {

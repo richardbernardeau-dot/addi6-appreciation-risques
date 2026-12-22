@@ -20,9 +20,69 @@ type Code = { cle: 's' | 'f' | 'score'; titre: string; valeurs: string[] };
 /** Accès à une liste d'options du référentiel (gravités, fréquences, un facteur, expositions). */
 type Liste = (r: Referentiel | Draft<Referentiel>) => OptionCotation[];
 
+import { estDte, NIVEAUX_DTE, NOTES_EXPOSITION, NOTES_FREQUENCE, NOTES_GRAVITE, NOTES_MAITRISE } from '../model/dte';
+
 export function EcranReferentiel() {
   const { affaire, modifier, afficherMessage } = useAffaireOuverte();
   const ref = affaire.referentiel;
+
+  if (estDte(affaire))
+    return (
+      <>
+        <Section titre="Méthode « Sans PL, guide DTE-127 »">
+          <Aide>
+            Notes et seuils de ton classeur DS6.1-03A (onglet Critères), communs à toutes les affaires de cette méthode. Score initial = E × F × G ;
+            score résiduel = (E × F × G) ÷ M. La liste des dommages possibles ci-dessous est propre à cette affaire.
+          </Aide>
+          <table className="tableau">
+            <thead>
+              <tr>
+                <th style={{ width: 60 }}>Score</th>
+                <th>Niveau</th>
+              </tr>
+            </thead>
+            <tbody>
+              {NIVEAUX_DTE.map((n) => (
+                <tr key={n.libelle}>
+                  <td>{n.seuil}</td>
+                  <td>
+                    <span className="pastille" style={{ background: n.couleur, color: n.texte }}>
+                      {n.libelle}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(
+            [
+              ['E – Exposition', NOTES_EXPOSITION],
+              ['F – Fréquence', NOTES_FREQUENCE],
+              ['G – Gravité', NOTES_GRAVITE],
+              ['M – Maîtrise (risque résiduel)', NOTES_MAITRISE],
+            ] as const
+          ).map(([titre, notes]) => (
+            <div key={titre}>
+              <h3>{titre}</h3>
+              <table className="tableau">
+                <tbody>
+                  {notes.map((n) => (
+                    <tr key={n.valeur}>
+                      <td style={{ width: 40 }}>{n.valeur}</td>
+                      <td style={{ width: 260 }}>
+                        <strong>{n.libelle}</strong>
+                      </td>
+                      <td>{n.explication}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </Section>
+        <MatriceER />
+      </>
+    );
 
   return (
     <>
@@ -102,7 +162,7 @@ function MatriceER() {
   };
 
   return (
-    <Section titre={`Matrice ER – événements redoutés (${evts.length})`} actions={<button onClick={() => modifier((a) => trierEvenements(a.referentiel))}>Trier A → Z</button>}>
+    <Section titre={`${estDte(affaire) ? 'Dommages possibles' : 'Matrice ER – événements redoutés'} (${evts.length})`} actions={<button onClick={() => modifier((a) => trierEvenements(a.referentiel))}>Trier A → Z</button>}>
       <Aide>Ces événements alimentent la liste de choix de chaque bloc. Un événement ajouté depuis un bloc apparaît aussi ici.</Aide>
       <div className="ajout">
         <input value={nouveau} placeholder="Nouvel événement redouté" onChange={(e) => setNouveau(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ajouter()} />

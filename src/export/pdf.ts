@@ -10,14 +10,16 @@ import type { ResultatCotation } from '../model/cotation';
 import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, ou, photosNumerotees, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
 import { logoDuProfil } from './commun';
 import { lireProfil } from '../model/profil';
+import { estDte } from '../model/dte';
+import { chapitresDte, methodeDte } from './pdfDte';
 
-const ROUGE = '#c8102e';
-const GRIS_FONCE = '#595959';
+export const ROUGE = '#c8102e';
+export const GRIS_FONCE = '#595959';
 const GRIS_CLAIR = '#f2f2f2';
 const BORD = '#bfbfbf';
 
 
-const grille = {
+export const grille = {
   hLineWidth: () => 0.5,
   vLineWidth: () => 0.5,
   hLineColor: () => BORD,
@@ -29,7 +31,7 @@ const grille = {
 };
 
 
-function bandeau(texte: string, marge = 14): Content {
+export function bandeau(texte: string, marge = 14): Content {
   return {
     table: { widths: ['*'], body: [[{ text: texte.toUpperCase(), color: '#ffffff', bold: true, fontSize: 11, fillColor: ROUGE, margin: [4, 2, 0, 2] }]] },
     layout: 'noBorders',
@@ -37,7 +39,7 @@ function bandeau(texte: string, marge = 14): Content {
   };
 }
 
-function entete(t: string): TableCell {
+export function entete(t: string): TableCell {
   return { text: t, bold: true, color: '#ffffff', fillColor: GRIS_FONCE, fontSize: 8.5 };
 }
 
@@ -93,7 +95,12 @@ function pageDeGarde(a: Affaire, logo: string | null): Content[] {
           width: '*',
           stack: [
             { text: 'APPRÉCIATION DU RISQUE', color: ROUGE, bold: true, fontSize: 30, alignment: 'center', margin: [0, 18, 0, 6] },
-            { text: 'Analyse de risque suivant la norme EN ISO 12100 et l’EN ISO 13849-1 (PLr)', color: GRIS_FONCE, alignment: 'center', fontSize: 11 },
+            {
+              text: estDte(a) ? 'Analyse de risque suivant le guide DTE-127, sans détermination du PLr' : 'Analyse de risque suivant la norme EN ISO 12100 et l’EN ISO 13849-1 (PLr)',
+              color: GRIS_FONCE,
+              alignment: 'center',
+              fontSize: 11,
+            },
           ],
         },
         { width: 280, stack: [champs(cartouche, 90)] },
@@ -117,7 +124,14 @@ function pageDeGarde(a: Affaire, logo: string | null): Content[] {
     {
       text: 'L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par l’EN ISO 12100:2010.',
     },
-    { text: 'La détermination du PLr (niveau de performance requis) est donnée à titre indicatif.', italics: true, color: ROUGE, margin: [0, 4, 0, 0] },
+    {
+      text: estDte(a)
+        ? 'Cotation du risque suivant le guide DTE-127 (Exposition × Fréquence × Gravité), sans détermination du PLr.'
+        : 'La détermination du PLr (niveau de performance requis) est donnée à titre indicatif.',
+      italics: true,
+      color: ROUGE,
+      margin: [0, 4, 0, 0],
+    },
     {
       columns: [
         { width: '*', stack: [bandeau('Identification'), champs(ident, 170)] },
@@ -314,7 +328,7 @@ function resultat(r: ResultatCotation, plBrut: string | null, sil: string | null
   };
 }
 
-function paquets<T>(liste: T[], n: number): T[][] {
+export function paquets<T>(liste: T[], n: number): T[][] {
   const res: T[][] = [];
   for (let i = 0; i < liste.length; i += n) res.push(liste.slice(i, i + n));
   return res;
@@ -497,7 +511,9 @@ export function definitionPdf(a: Affaire, logo: string | null, nomFichier: strin
         { text: `Page ${page} / ${total}`, alignment: 'right', fontSize: 7.5, color: GRIS_FONCE },
       ],
     }),
-    content: [...pageDeGarde(a, logo), ...descriptif(a), ...methode(a), ...synthese(a), ...chapitres(a), ...documents(a), ...annexePhotos(a)],
+    content: estDte(a)
+      ? [...pageDeGarde(a, logo), ...descriptif(a), ...methodeDte(), ...chapitresDte(a), ...documents(a), ...annexePhotos(a)]
+      : [...pageDeGarde(a, logo), ...descriptif(a), ...methode(a), ...synthese(a), ...chapitres(a), ...documents(a), ...annexePhotos(a)],
   };
 }
 

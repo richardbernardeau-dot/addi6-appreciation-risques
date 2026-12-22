@@ -59,6 +59,7 @@ export function DialogueRechercheBase({
                   </td>
                   <td>
                     <strong>{e.tache}</strong>
+                    {e.methode === 'dte127' && <span className="methode-badge">DTE-127</span>}
                     <div className="petit">
                       {e.operation} · {e.machine} · {e.auteur}, {dateFr(e.date)}
                     </div>

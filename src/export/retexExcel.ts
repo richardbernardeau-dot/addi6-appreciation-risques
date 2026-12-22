@@ -14,6 +14,7 @@ const COLONNES: { titre: string; largeur: number; valeur: (e: BaseRetex['entrees
   { titre: 'Solution (dispositifs)', largeur: 30, valeur: (e) => e.solutionDispositifs },
   { titre: 'Mesures complémentaires', largeur: 46, valeur: (e) => e.mesures },
   { titre: 'Solution (mesures)', largeur: 30, valeur: (e) => e.solutionMesures },
+  { titre: 'Méthode', largeur: 14, valeur: (e) => (e.methode === 'dte127' ? `DTE-127${e.mode ? ` (${e.mode})` : ''}` : 'ISO 12100 + PLr') },
   { titre: 'Auteur', largeur: 16, valeur: (e) => e.auteur },
   { titre: 'Versé le', largeur: 11, valeur: (e) => dateFr(e.date) },
 ];

@@ -1,5 +1,5 @@
 import { nouvelId, nouvelleTache } from './affaire';
-import type { EntreeRetex } from './retex';
+import { adapterEntree, type EntreeRetex } from './retex';
 import type { Affaire, Id } from './types';
 
 const cle = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -42,11 +42,13 @@ export function arbre(entrees: EntreeRetex[]): Arbre[] {
  * (créé s'il manque, avant AUTRES RISQUES). Une tâche déjà présente (même opération et même libellé) est ignorée.
  * Situation, événements (créés dans la Matrice ER si besoin) et mesures repris ; cotation vide. Photos jamais.
  */
-export function insererLignes(a: Affaire, entrees: EntreeRetex[], sousEnsembleId?: Id): { ajoutees: Id[]; ignorees: number; sousEnsemblesCrees: string[] } {
+export function insererLignes(a: Affaire, entrees: EntreeRetex[], sousEnsembleId?: Id): { ajoutees: Id[]; ignorees: number; sousEnsemblesCrees: string[]; autreMethode: number } {
   const ajoutees: Id[] = [];
   const crees: string[] = [];
   let ignorees = 0;
-  for (const e of entrees) {
+  let autreMethode = 0;
+  for (const brute of entrees) {
+    const e = adapterEntree(brute, a);
     let seId = sousEnsembleId;
     if (!seId) {
       const autres = cle(e.sousEnsemble) === 'autres risques';
@@ -64,8 +66,10 @@ export function insererLignes(a: Affaire, entrees: EntreeRetex[], sousEnsembleId
       ignorees++;
       continue;
     }
+    if (e !== brute) autreMethode++;
     const t = nouvelleTache(a, seId, e.operation, e.tache);
     const an = t.analyse;
+    if (e.mode) t.mode = e.mode;
     an.situation = e.situation;
     an.dispositifs = e.dispositifs;
     an.solutionDispositifs = e.solutionDispositifs;
@@ -88,7 +92,7 @@ export function insererLignes(a: Affaire, entrees: EntreeRetex[], sousEnsembleId
     else a.taches.push(t);
     ajoutees.push(t.id);
   }
-  return { ajoutees, ignorees, sousEnsemblesCrees: crees };
+  return { ajoutees, ignorees, sousEnsemblesCrees: crees, autreMethode };
 }
 
 /**

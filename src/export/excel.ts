@@ -1,6 +1,8 @@
 // Classeur Excel dans la forme de la rev3 : Page ACCUEIL, DESCRIPTIF, Synthèse RISQUES,
 // un onglet par sous-ensemble (blocs de tâches + cotation après mesures), Reference Tables,
 // Matrice ER, DATA, Documents manquants. Valeurs figées : l'appli reste la référence.
+import { estDte } from '../model/dte';
+import { ongletsDte } from './excelDte';
 import type { Alignment, Borders, Cell, Fill, Font, PaperSize, Workbook, Worksheet } from 'exceljs';
 import { nomDansData, sousEnsemblesOrdonnes } from '../model/affaire';
 import type { ResultatCotation } from '../model/cotation';
@@ -10,20 +12,20 @@ import { logoDuProfil, tailleLogo, versBase64 } from './commun';
 import { lireProfil } from '../model/profil';
 import { blocsDe, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
 
-const ROUGE = 'FFC8102E';
-const GRIS_FONCE = 'FF595959';
-const GRIS_CLAIR = 'FFF2F2F2';
+export const ROUGE = 'FFC8102E';
+export const GRIS_FONCE = 'FF595959';
+export const GRIS_CLAIR = 'FFF2F2F2';
 const BLEU = 'FF1F4E79';
 const BORD = 'FFBFBFBF';
 
-const argb = (hex: string) => `FF${hex.replace('#', '').toUpperCase()}`;
+export const argb = (hex: string) => `FF${hex.replace('#', '').toUpperCase()}`;
 const plein = (c: string): Fill => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
 const trait = { style: 'thin' as const, color: { argb: BORD } };
 const cadre: Partial<Borders> = { top: trait, left: trait, bottom: trait, right: trait };
 const HAUT: Partial<Alignment> = { vertical: 'top', horizontal: 'left', wrapText: true };
-const CENTRE: Partial<Alignment> = { vertical: 'middle', horizontal: 'center', wrapText: true };
+export const CENTRE: Partial<Alignment> = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
-interface Style {
+export interface Style {
   fill?: string;
   font?: Partial<Font>;
   align?: Partial<Alignment>;
@@ -40,7 +42,7 @@ function styler(c: Cell, s: Style) {
 }
 
 /** Écrit une valeur dans une plage (fusionnée si plus d'une case) et la met en forme. */
-function ecrire(ws: Worksheet, plage: string, valeur: string | number | null, s: Style = {}) {
+export function ecrire(ws: Worksheet, plage: string, valeur: string | number | null, s: Style = {}) {
   const [a, b] = plage.split(':');
   if (b && a !== b) ws.mergeCells(plage);
   const c = ws.getCell(a);
@@ -55,8 +57,8 @@ function ecrire(ws: Worksheet, plage: string, valeur: string | number | null, s:
   }
 }
 
-const entete: Style = { fill: GRIS_FONCE, font: { bold: true, color: { argb: 'FFFFFFFF' } }, align: CENTRE };
-const etiquette: Style = { fill: GRIS_CLAIR, font: { bold: true }, align: { vertical: 'middle', wrapText: true } };
+export const entete: Style = { fill: GRIS_FONCE, font: { bold: true, color: { argb: 'FFFFFFFF' } }, align: CENTRE };
+export const etiquette: Style = { fill: GRIS_CLAIR, font: { bold: true }, align: { vertical: 'middle', wrapText: true } };
 
 function styleNiveau(n: NiveauRisque | null, taille = 10): Style {
   if (!n) return { font: { italic: true, color: { argb: 'FF9A3412' }, size: taille }, align: CENTRE };
@@ -65,7 +67,7 @@ function styleNiveau(n: NiveauRisque | null, taille = 10): Style {
 
 const hrn = (r: ResultatCotation): string | number => (r.hrn === null ? 'À coter' : Math.round(r.hrn * 100) / 100);
 
-function miseEnPage(ws: Worksheet, portrait = false) {
+export function miseEnPage(ws: Worksheet, portrait = false) {
   ws.pageSetup = {
     paperSize: 8 as unknown as PaperSize, // A3 (absent de l'énumération d'ExcelJS)
     orientation: portrait ? 'portrait' : 'landscape',
@@ -78,7 +80,7 @@ function miseEnPage(ws: Worksheet, portrait = false) {
   ws.views = [{ showGridLines: false }];
 }
 
-function largeurs(ws: Worksheet, l: number[]) {
+export function largeurs(ws: Worksheet, l: number[]) {
   l.forEach((w, i) => (ws.getColumn(i + 1).width = w));
 }
 
@@ -94,7 +96,7 @@ function pageAccueil(wb: Workbook, a: Affaire, logo: { id: number; l: number; h:
   } else if (lireProfil().societe) ecrire(ws, 'B3:C3', lireProfil().societe, { font: { bold: true, size: 14, color: { argb: GRIS_FONCE } }, bord: false });
   ws.getRow(2).height = 30;
   ecrire(ws, 'D3:J3', 'APPRÉCIATION DU RISQUE', { font: { bold: true, size: 26, color: { argb: ROUGE } }, align: CENTRE, bord: false });
-  ecrire(ws, 'D5:J5', 'Analyse de risque suivant la norme EN ISO 12100 et l’EN ISO 13849-1 (PLr)', { font: { color: { argb: GRIS_FONCE } }, align: CENTRE, bord: false });
+  ecrire(ws, 'D5:J5', estDte(a) ? 'Analyse de risque suivant le guide DTE-127, sans détermination du PLr' : 'Analyse de risque suivant la norme EN ISO 12100 et l’EN ISO 13849-1 (PLr)', { font: { color: { argb: GRIS_FONCE } }, align: CENTRE, bord: false });
   const cart: [string, string][] = [
     ['Affaire', ou(i.numeroAffaire)],
     ['Réf. document', ou(i.refDocument)],
@@ -113,7 +115,7 @@ function pageAccueil(wb: Workbook, a: Affaire, logo: { id: number; l: number; h:
   const bandeau = (plage: string, t: string) => ecrire(ws, plage, t.toUpperCase(), { fill: ROUGE, font: { bold: true, color: { argb: 'FFFFFFFF' } }, align: { vertical: 'middle' }, bord: false });
   bandeau('B12:M12', 'Objet de l’appréciation du risque');
   ecrire(ws, 'B13:M13', 'L’objet de cette appréciation du risque est de définir des solutions à mettre en œuvre pour obtenir les objectifs de réduction du risque spécifiés par l’EN ISO 12100:2010.', { bord: false });
-  ecrire(ws, 'B14:M14', 'La détermination du PLr (niveau de performance requis) est donnée à titre indicatif.', { font: { italic: true, color: { argb: ROUGE } }, bord: false });
+  ecrire(ws, 'B14:M14', estDte(a) ? 'Cotation du risque suivant le guide DTE-127 (Exposition × Fréquence × Gravité), sans détermination du PLr.' : 'La détermination du PLr (niveau de performance requis) est donnée à titre indicatif.', { font: { italic: true, color: { argb: ROUGE } }, bord: false });
 
   bandeau('B16:E16', 'Identification');
   const ident: [string, string][] = [
@@ -471,7 +473,7 @@ function donneesAppli(wb: Workbook, a: Affaire) {
   for (let i = 0, r = 2; i < json.length; i += T, r++) ws.getCell(`A${r}`).value = json.slice(i, i + T);
 }
 
-function nomOnglet(nom: string, pris: Set<string>): string {
+export function nomOnglet(nom: string, pris: Set<string>): string {
   const base = (nom.replace(/[:\\/?*[\]]/g, '-').trim() || 'Sous-ensemble').slice(0, 31);
   let n = base;
   let k = 2;
@@ -488,14 +490,17 @@ export async function genererExcel(a: Affaire): Promise<string> {
   const image = logoDuProfil();
   pageAccueil(wb, a, image ? { id: wb.addImage({ base64: image, extension: 'png' }), ...tailleLogo(image) } : null);
   descriptif(wb, a);
-  synthese(wb, a);
-  const pris = new Set(['page accueil', 'descriptif', 'synthèse risques', 'reference tables', 'matrice er', 'data', 'documents manquants']);
   const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.repere]));
-  pris.add('photos');
-  for (const se of sousEnsemblesOrdonnes(a)) ongletSousEnsemble(wb, a, se.nom, nomOnglet(se.nom, pris), blocsDe(a, se), numeros);
-  referenceTables(wb, a);
-  matriceER(wb, a);
-  data(wb, a);
+  if (estDte(a)) {
+    ongletsDte(wb, a, numeros);
+  } else {
+    synthese(wb, a);
+    const pris = new Set(['page accueil', 'descriptif', 'synthèse risques', 'reference tables', 'matrice er', 'data', 'documents manquants', 'photos']);
+    for (const se of sousEnsemblesOrdonnes(a)) ongletSousEnsemble(wb, a, se.nom, nomOnglet(se.nom, pris), blocsDe(a, se), numeros);
+    referenceTables(wb, a);
+    matriceER(wb, a);
+    data(wb, a);
+  }
   documents(wb, a);
   annexePhotos(wb, a);
   donneesAppli(wb, a);

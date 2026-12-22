@@ -1,7 +1,8 @@
 import { aObtenir } from '../model/affaire';
 import { useState } from 'react';
 import { numerotation, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
-import { calculer } from '../model/cotation';
+import { estDte } from '../model/dte';
+import { niveauxMethode, resultatsTache } from '../model/resultats';
 import { useAffaireOuverte } from '../state';
 import { Aide, Pastille, Section, formatHRN } from './champs';
 
@@ -11,6 +12,9 @@ type Etat = 'tous' | 'brut-a-coter' | 'residuel-a-coter' | 'complets';
 export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tacheId: string) => void }) {
   const { affaire } = useAffaireOuverte();
   const ref = affaire.referentiel;
+  const dte = estDte(affaire);
+  const mot = dte ? 'Score' : 'HRN';
+  const niveaux = niveauxMethode(affaire);
   const num = numerotation(affaire);
   const [filtreSE, setFiltreSE] = useState('');
   const [filtreNiveau, setFiltreNiveau] = useState('');
@@ -22,8 +26,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
       se,
       t,
       n: num.get(t.id)!,
-      brut: calculer(ref, t.analyse.initiale, t.analyse.forceP),
-      res: calculer(ref, t.analyse.apres),
+      ...resultatsTache(affaire, t),
     })),
   );
 
@@ -37,12 +40,12 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
         (etat === 'complets' && l.brut.complete && l.res.complete)),
   );
   if (tri !== 'data') {
-    const cle = (l: (typeof toutes)[number]) => (tri === 'brut' ? l.brut.hrn : l.res.hrn) ?? -1;
+    const cle = (l: (typeof toutes)[number]) => (tri === 'brut' ? l.brut.valeur : l.res.valeur) ?? -1;
     lignes = [...lignes].sort((x, y) => cle(y) - cle(x));
   }
 
   // Répartition par niveau
-  const repartition = ref.niveaux.map((niv) => ({
+  const repartition = niveaux.map((niv) => ({
     niv,
     brut: toutes.filter((l) => l.brut.niveau?.libelle === niv.libelle).length,
     res: toutes.filter((l) => l.res.niveau?.libelle === niv.libelle).length,
@@ -61,12 +64,13 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
     if (!l.t.operation.trim()) alertes.push({ texte: `${nom} : opération non renseignée.`, ...ici });
     if (!l.t.analyse.situation.trim()) alertes.push({ texte: `${nom} : situation dangereuse non décrite.`, ...ici });
     if (l.t.analyse.evenements.length === 0) alertes.push({ texte: `${nom} : aucun événement redouté.`, ...ici });
-    if (!l.brut.complete) alertes.push({ texte: `${nom} : cotation du risque brut incomplète.`, ...ici });
+    if (!l.brut.complete) alertes.push({ texte: `${nom} : cotation du risque ${dte ? 'initial' : 'brut'} incomplète.`, ...ici });
     if (l.brut.complete && !l.res.complete) alertes.push({ texte: `${nom} : cotation du risque résiduel non faite.`, ...ici });
+    if (dte && !l.t.mode?.trim()) alertes.push({ texte: `${nom} : mode de marche non renseigné.`, ...ici });
     if (l.res.complete && !l.t.analyse.dispositifs.trim() && !l.t.analyse.mesures.trim())
       alertes.push({ texte: `${nom} : risque résiduel coté sans mesure décrite.`, ...ici });
-    if (l.brut.hrn !== null && l.res.hrn !== null && l.res.hrn > l.brut.hrn)
-      alertes.push({ texte: `${nom} : HRN résiduel plus élevé que le HRN brut.`, ...ici });
+    if (l.brut.valeur !== null && l.res.valeur !== null && l.res.valeur > l.brut.valeur)
+      alertes.push({ texte: `${nom} : ${mot} résiduel plus élevé que le ${mot} ${dte ? 'initial' : 'brut'}.`, ...ici });
     if (l.t.analyse.forceP && !l.t.analyse.justificationForceP.trim()) alertes.push({ texte: `${nom} : P forcé sans justification.`, ...ici });
   }
   for (const se of affaire.sousEnsembles)
@@ -87,7 +91,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
       <Section titre="Vue d'ensemble">
         <div className="chiffres">
           <Chiffre valeur={toutes.length} libelle="tâches analysées" />
-          <Chiffre valeur={`${nbBrut} / ${toutes.length}`} libelle="risques bruts cotés" />
+          <Chiffre valeur={`${nbBrut} / ${toutes.length}`} libelle={dte ? 'risques initiaux cotés' : 'risques bruts cotés'} />
           <Chiffre valeur={`${nbRes} / ${toutes.length}`} libelle="risques résiduels cotés" />
           <Chiffre valeur={docsRestants} libelle="documents à obtenir" />
           <Chiffre valeur={alertes.length} libelle="points à vérifier" />
@@ -96,7 +100,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
           <thead>
             <tr>
               <th style={{ width: 170 }}>Niveau</th>
-              <th>Risque brut</th>
+              <th>{dte ? 'Risque initial' : 'Risque brut'}</th>
               <th>Risque résiduel</th>
             </tr>
           </thead>
@@ -104,7 +108,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
             {repartition.map(({ niv, brut, res }) => (
               <tr key={niv.libelle}>
                 <td>
-                  <span className="pastille" style={{ background: niv.couleur }}>
+                  <span className="pastille" style={{ background: niv.couleur, color: niv.texte }}>
                     {niv.libelle}
                   </span>
                 </td>
@@ -120,7 +124,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
         </table>
       </Section>
 
-      <Section titre="Synthèse des HRN">
+      <Section titre={`Synthèse des ${dte ? 'scores' : 'HRN'}`}>
         <div className="filtres">
           <select value={filtreSE} onChange={(e) => setFiltreSE(e.target.value)}>
             <option value="">Tous les sous-ensembles</option>
@@ -131,8 +135,8 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
             ))}
           </select>
           <select value={filtreNiveau} onChange={(e) => setFiltreNiveau(e.target.value)}>
-            <option value="">Tous les niveaux bruts</option>
-            {ref.niveaux.map((n) => (
+            <option value="">{dte ? 'Tous les niveaux initiaux' : 'Tous les niveaux bruts'}</option>
+            {niveaux.map((n) => (
               <option key={n.libelle} value={n.libelle}>
                 {n.libelle}
               </option>
@@ -140,14 +144,14 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
           </select>
           <select value={etat} onChange={(e) => setEtat(e.target.value as Etat)}>
             <option value="tous">Toutes les tâches</option>
-            <option value="brut-a-coter">Risque brut à coter</option>
+            <option value="brut-a-coter">{dte ? 'Risque initial' : 'Risque brut'} à coter</option>
             <option value="residuel-a-coter">Risque résiduel à coter</option>
             <option value="complets">Cotations complètes</option>
           </select>
           <select value={tri} onChange={(e) => setTri(e.target.value as Tri)}>
             <option value="data">Ordre de DATA</option>
-            <option value="brut">HRN brut décroissant</option>
-            <option value="residuel">HRN résiduel décroissant</option>
+            <option value="brut">{dte ? 'Score initial' : 'HRN brut'} décroissant</option>
+            <option value="residuel">{mot} résiduel décroissant</option>
           </select>
           <span className="numero">
             {lignes.length} tâche(s) sur {toutes.length}
@@ -159,11 +163,12 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
               <th>Sous-ensemble</th>
               <th style={{ width: 50 }}>N°</th>
               <th>Opération</th>
+              {dte && <th>Mode</th>}
               <th>Tâche</th>
-              <th>Événements redoutés</th>
-              <th>HRN brut</th>
-              <th>PLr</th>
-              <th>HRN résiduel</th>
+              <th>{dte ? 'Dommage possible' : 'Événements redoutés'}</th>
+              <th>{dte ? 'Score initial' : 'HRN brut'}</th>
+              {!dte && <th>PLr</th>}
+              <th>{mot} résiduel</th>
               <th>Réduction</th>
             </tr>
           </thead>
@@ -175,6 +180,7 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
                   {l.n.operation}.{l.n.tache}
                 </td>
                 <td>{l.t.operation}</td>
+                {dte && <td>{l.t.mode}</td>}
                 <td>{l.t.libelle}</td>
                 <td className="petit">
                   {l.t.analyse.evenements
@@ -183,13 +189,13 @@ export function EcranSynthese({ allerA }: { allerA: (sousEnsembleId: string, tac
                     .join(', ')}
                 </td>
                 <td>
-                  <Pastille niveau={l.brut.niveau} hrn={l.brut.hrn} />
+                  <Pastille niveau={l.brut.niveau} hrn={l.brut.valeur} />
                 </td>
-                <td>{l.brut.pl ?? '?'}</td>
+                {!dte && <td>{l.brut.pl ?? '?'}</td>}
                 <td>
-                  <Pastille niveau={l.res.niveau} hrn={l.res.hrn} />
+                  <Pastille niveau={l.res.niveau} hrn={l.res.valeur} />
                 </td>
-                <td className="numero">{reduction(l.brut.hrn, l.res.hrn)}</td>
+                <td className="numero">{reduction(l.brut.valeur, l.res.valeur)}</td>
               </tr>
             ))}
           </tbody>
