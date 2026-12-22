@@ -299,6 +299,7 @@ function CarteCotation({
   );
   const avec = (patch: Partial<Cotation>) => onChange({ ...cotation, ...patch });
   const brut = Boolean(onForceP);
+  const expo = ref.expositions.find((o) => o.id === cotation.exposition);
 
   return (
     <div className="carte-cotation">
@@ -353,8 +354,12 @@ function CarteCotation({
         )}
       </Critere>
 
-      <fieldset className="critere critere-hrn">
-        <legend>EXPOSITION (calcul du HRN uniquement)</legend>
+      <fieldset className="critere critere-expo">
+        <legend>
+          <span className="critere-lettre">E</span> EXPOSITION
+          <span className={expo ? 'critere-code' : 'critere-code critere-vide'}>{expo ? `× ${String(expo.valeur).replace('.', ',')}` : '?'}</span>
+          <span className="critere-note">calcul du HRN uniquement</span>
+        </legend>
         {ligne('Exposition', <ChoixCotation valeur={cotation.exposition} options={ref.expositions} onChange={(v) => avec({ exposition: v })} />)}
       </fieldset>
 

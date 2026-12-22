@@ -278,3 +278,5 @@ button.principal { color: #fff; }
 .arbre-ligne input[type='checkbox'] { width: auto; flex: none; margin: 0; }
 .arbre-ligne label > span, .arbre-ligne label > strong { text-align: left; }
 .arbre-ligne input[type='checkbox']:disabled { opacity: 0.35; }
+.critere-expo { background: var(--surface-2); }
+.critere-note { font-size: 11px; font-weight: 400; color: var(--gris); margin-left: 8px; text-transform: none; }
