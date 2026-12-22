@@ -123,21 +123,25 @@ export function couleurCritere(code: string): string | null {
 }
 
 export interface PhotoExport {
-  numero: number;
+  /** Repère : nom du sous-ensemble, suivi d'un numéro s'il a plusieurs photos (« LASER 2 »). */
+  repere: string;
   photo: Photo;
   bloc: BlocExport;
 }
 
-/** Toutes les photos de l'affaire, numérotées dans l'ordre des blocs (Photo 1, 2…). */
+/** Toutes les photos de l'affaire, par sous-ensemble, dans l'ordre des blocs. */
 export function photosNumerotees(a: Affaire): PhotoExport[] {
   const res: PhotoExport[] = [];
-  for (const bloc of tousLesBlocs(a)) for (const photo of bloc.tache.analyse.photos ?? []) res.push({ numero: res.length + 1, photo, bloc });
+  for (const se of sousEnsemblesOrdonnes(a)) {
+    const nom = se.autresRisques ? 'AUTRES RISQUES' : se.nom || '?';
+    const liste = blocsDe(a, se).flatMap((bloc) => (bloc.tache.analyse.photos ?? []).map((photo) => ({ photo, bloc })));
+    liste.forEach((x, k) => res.push({ ...x, repere: liste.length > 1 ? `${nom} ${k + 1}` : nom }));
+  }
   return res;
 }
 
-/** « Photo 3 – LASER – Opération 1 · Tâche 2 : Régler la cellule – légende » */
-export function legendePhoto(p: PhotoExport): string {
+/** Détail sous le repère : « Opération 1 · Tâche 2 : Régler la cellule – légende ». */
+export function detailPhoto(p: PhotoExport): string {
   const b = p.bloc;
-  const t = `Opération ${b.numOperation} · Tâche ${b.numTache} : ${b.tache.libelle || '?'}`;
-  return [`Photo ${p.numero}`, b.se.autresRisques ? 'AUTRES RISQUES' : b.se.nom, t, p.photo.legende.trim()].filter(Boolean).join(' – ');
+  return [`Opération ${b.numOperation} · Tâche ${b.numTache} : ${b.tache.libelle || '?'}`, p.photo.legende.trim()].filter(Boolean).join(' – ');
 }

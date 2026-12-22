@@ -8,7 +8,7 @@ import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import { logoDuProfil, tailleLogo, versBase64 } from './commun';
 import { lireProfil } from '../model/profil';
-import { blocsDe, legendePhoto, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
+import { blocsDe, detailPhoto, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
 
 const ROUGE = 'FFC8102E';
 const GRIS_FONCE = 'FF595959';
@@ -212,7 +212,7 @@ const LARGEURS_SE = [5, 20, 5, 28, 11, 15, 9, 8, 13, 6, 62, 7, 30, 24, 50, 46, 1
 const NB_LIGNES_BLOC = 11; // 8 critères + somme P + HRN + niveau
 
 /** Photos du bloc sur une ligne sous le bloc, à partir de la colonne D. Retourne le nombre de lignes utilisées. */
-function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number, numeros: Map<string, number>): number {
+function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number, numeros: Map<string, string>): number {
   const photos = b.tache.analyse.photos ?? [];
   if (!photos.length) return 0;
   const HAUT = 90; // miniature (pixels à l'écran) ; la photo en grand est dans l'onglet Photos
@@ -237,7 +237,7 @@ function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number, nume
     x += l + 10;
     col = 3;
   }
-  const legendes = photos.map((p) => `Photo ${numeros.get(p.id) ?? '?'}${p.legende.trim() ? ` : ${p.legende.trim()}` : ''}`).join('   ·   ');
+  const legendes = photos.map((p) => `${numeros.get(p.id) ?? '?'}${p.legende.trim() ? ` : ${p.legende.trim()}` : ''}`).join('   ·   ');
   ws.getCell(`A${r + 1}`).value = legendes;
   ws.getCell(`A${r + 1}`).font = { italic: true, size: 9 };
   return 2;
@@ -322,7 +322,7 @@ function blocExcel(ws: Worksheet, b: BlocExport, r0: number) {
   ecrire(ws, `R${rf}:S${rf}`, b.residuel.niveau?.libelle ?? 'À coter', styleNiveau(b.residuel.niveau, 12));
 }
 
-function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: string, blocs: BlocExport[], numeros: Map<string, number>) {
+function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: string, blocs: BlocExport[], numeros: Map<string, string>) {
   const ws = wb.addWorksheet(nomOnglet);
   miseEnPage(ws);
   largeurs(ws, LARGEURS_SE);
@@ -445,7 +445,9 @@ function annexePhotos(wb: Workbook, a: Affaire) {
   const HAUT = 520; // pixels
   let r = 3;
   for (const p of photos) {
-    ecrire(ws, `A${r}`, legendePhoto(p), { font: { bold: true, size: 11 }, fill: GRIS_CLAIR });
+    ws.getRow(r).height = 22;
+    ws.getCell(`A${r}`).value = { richText: [{ text: p.repere, font: { bold: true, size: 14, color: { argb: ROUGE } } }, { text: `   ${detailPhoto(p)}`, font: { size: 10 } }] };
+    ws.getCell(`A${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GRIS_CLAIR } };
     const k = Math.min(HAUT / p.photo.hauteur, 1040 / p.photo.largeur);
     ws.getRow(r + 1).height = Math.round(p.photo.hauteur * k * 0.75) + 8;
     const id = wb.addImage({ base64: p.photo.image, extension: 'jpeg' });
@@ -473,7 +475,7 @@ export async function genererExcel(a: Affaire): Promise<string> {
   descriptif(wb, a);
   synthese(wb, a);
   const pris = new Set(['page accueil', 'descriptif', 'synthèse risques', 'reference tables', 'matrice er', 'data', 'documents manquants']);
-  const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.numero]));
+  const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.repere]));
   pris.add('photos');
   for (const se of sousEnsemblesOrdonnes(a)) ongletSousEnsemble(wb, a, se.nom, nomOnglet(se.nom, pris), blocsDe(a, se), numeros);
   referenceTables(wb, a);

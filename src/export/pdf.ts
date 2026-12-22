@@ -7,7 +7,7 @@ import { sousEnsemblesOrdonnes } from '../model/affaire';
 import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import type { ResultatCotation } from '../model/cotation';
-import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, legendePhoto, ou, photosNumerotees, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
+import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, hrnTexte, detailPhoto, ou, photosNumerotees, texteSur, tousLesBlocs, type BlocExport, type LigneCritere } from './donnees';
 import { logoDuProfil } from './commun';
 import { lireProfil } from '../model/profil';
 
@@ -320,7 +320,7 @@ function paquets<T>(liste: T[], n: number): T[][] {
   return res;
 }
 
-function bloc(b: BlocExport, numeros: Map<string, number>): Content {
+function bloc(b: BlocExport, numeros: Map<string, string>): Content {
   const an = b.tache.analyse;
   const texte = (t: string, sol: string): Content[] => {
     const res: Content[] = [{ text: ou(t, '—'), fontSize: 8 }];
@@ -356,7 +356,7 @@ function bloc(b: BlocExport, numeros: Map<string, number>): Content {
                   width: 'auto',
                   stack: [
                     { image: ph.image, fit: [100, 75] },
-                    { text: `Photo ${numeros.get(ph.id) ?? '?'}`, fontSize: 7, bold: true, color: GRIS_FONCE, margin: [0, 2, 0, 0] },
+                    { text: numeros.get(ph.id) ?? '?', fontSize: 7, bold: true, color: GRIS_FONCE, margin: [0, 2, 0, 0] },
                   ],
                   margin: [0, 0, k === rang.length - 1 ? 0 : 8, 4],
                 })),
@@ -403,7 +403,7 @@ function bloc(b: BlocExport, numeros: Map<string, number>): Content {
 
 function chapitres(a: Affaire): Content[] {
   const res: Content[] = [];
-  const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.numero]));
+  const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.repere]));
   for (const se of sousEnsemblesOrdonnes(a)) {
     const blocs = blocsDe(a, se);
     res.push({ text: `ANALYSE DE RISQUES – ${se.nom.toUpperCase()}`, style: 'titre', pageBreak: 'before' });
@@ -429,8 +429,9 @@ function annexePhotos(a: Affaire): Content[] {
       columns: paire.map((p) => ({
         width: '*',
         stack: [
-          { image: p.photo.image, fit: [550, 640], alignment: 'center' },
-          { text: legendePhoto(p), fontSize: 10, bold: true, alignment: 'center', margin: [0, 6, 0, 0] },
+          { image: p.photo.image, fit: [550, 620], alignment: 'center' },
+          { text: p.repere, fontSize: 16, bold: true, color: ROUGE, alignment: 'center', margin: [0, 6, 0, 0] },
+          { text: detailPhoto(p), fontSize: 9, color: GRIS_FONCE, alignment: 'center', margin: [0, 2, 0, 0] },
         ],
       })),
       columnGap: 24,
