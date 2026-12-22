@@ -1,5 +1,5 @@
 import { nouvelId, nouvelleTache } from './affaire';
-import { adapterEntree, type EntreeRetex } from './retex';
+import { adapterEntree, contenuLigne, type EntreeRetex } from './retex';
 import type { Affaire, Id } from './types';
 
 const cle = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -7,15 +7,37 @@ const cle = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').tr
 /** Clé d'une ligne de la base : sous-ensemble + opération + tâche. */
 export const cleLigne = (e: Pick<EntreeRetex, 'sousEnsemble' | 'operation' | 'tache'>) => `${cle(e.sousEnsemble)}|${cle(e.operation)}|${cle(e.tache)}`;
 
-/** Une seule ligne par sous-ensemble/opération/tâche : la plus récente. */
+/**
+ * Lignes à proposer : les doublons exacts (même contenu) sont fusionnés, la plus récente gardée ;
+ * les variantes d'une même tâche (risques ou mesures différents) sont toutes gardées, la plus récente en premier.
+ */
 export function sansDoublons(entrees: EntreeRetex[]): EntreeRetex[] {
   const m = new Map<string, EntreeRetex>();
   for (const e of entrees) {
-    const k = cleLigne(e);
+    const k = contenuLigne(e);
     const x = m.get(k);
     if (!x || e.date > x.date) m.set(k, e);
   }
-  return [...m.values()];
+  const res = [...m.values()];
+  const ordre = new Map(res.map((e, k) => [e, k]));
+  // Les variantes d'une même tâche se suivent, la plus récente d'abord ; sinon l'ordre de la base est gardé.
+  const premier = new Map<string, number>();
+  res.forEach((e, k) => {
+    if (!premier.has(cleLigne(e))) premier.set(cleLigne(e), k);
+  });
+  return res.sort((a, b) => premier.get(cleLigne(a))! - premier.get(cleLigne(b))! || b.date.localeCompare(a.date) || ordre.get(a)! - ordre.get(b)!);
+}
+
+/** Pour chaque tâche, la variante la plus récente : celle que coche un sous-ensemble ou une opération. */
+export function principales(entrees: EntreeRetex[]): Set<EntreeRetex> {
+  const vus = new Set<string>();
+  const s = new Set<EntreeRetex>();
+  for (const e of entrees) {
+    if (vus.has(cleLigne(e))) continue;
+    vus.add(cleLigne(e));
+    s.add(e);
+  }
+  return s;
 }
 
 export interface Arbre {

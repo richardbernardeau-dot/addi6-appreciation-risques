@@ -20,8 +20,10 @@ export interface EntreeRetex {
   auteur: string;
   /** Date du versement (AAAA-MM-JJ). */
   date: string;
-  /** Tâche d'origine : un nouveau versement de la même tâche remplace l'entrée. */
+  /** Tâche d'origine : un nouveau versement de la même tâche de la même affaire remplace l'entrée. */
   origine?: string;
+  /** Affaire d'origine (identifiant interne, jamais le nom du client) ; absent = versée avant la v1.2.1. */
+  affaire?: string;
   /** Méthode de l'affaire d'origine ; absent = EN ISO 12100 avec PLr (bases d'avant la v1.1). */
   methode?: Methode;
   /** Mode de marche (méthode DTE-127). */
@@ -69,25 +71,85 @@ export function entreeDepuisTache(a: Affaire, t: Tache, machine: string, auteur:
     auteur,
     date,
     origine: t.id,
+    affaire: a.id,
     ...(a.methode === 'dte127' ? { methode: 'dte127' as const, mode: t.mode ?? '' } : {}),
   };
 }
 
-/** Ajoute ou remplace (même tâche d'origine, ou même id). Retourne le nombre d'ajouts et de remplacements. */
-export function verser(base: BaseRetex, entrees: EntreeRetex[]): { ajoutees: number; remplacees: number } {
+const norm = (x: string | undefined) => (x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Contenu d'une ligne (sans type de machine, auteur ni date) : deux lignes de même contenu sont des doublons. */
+export function contenuLigne(e: EntreeRetex): string {
+  return [
+    e.methode ?? 'iso12100',
+    e.mode,
+    e.sousEnsemble,
+    e.operation,
+    e.tache,
+    e.situation,
+    [...e.evenements].map(norm).sort().join('+'),
+    e.dispositifs,
+    e.solutionDispositifs,
+    e.mesures,
+    e.solutionMesures,
+  ]
+    .map(norm)
+    .join('|');
+}
+
+/** Affaire créée par « Dupliquer… » (champ dupliqueeDe, ou historique des copies faites en v1.2.0). */
+export const estCopie = (a: Pick<Affaire, 'dupliqueeDe' | 'versions'>) =>
+  Boolean(a.dupliqueeDe) || a.versions.some((v) => v.motif.startsWith('Création par duplication'));
+
+/**
+ * Ligne de la base qui vient de cette tâche de cette affaire (celle qu'un nouveau versement met à jour).
+ * Lignes versées avant la v1.2.1 (sans affaire) : rattachées à la tâche, sauf depuis une copie.
+ */
+export function ligneDeLaTache(base: BaseRetex, tacheId: string, affaireId: string, copie = false): EntreeRetex | undefined {
+  return (
+    base.entrees.find((x) => x.origine === tacheId && x.affaire === affaireId) ??
+    (copie ? undefined : base.entrees.find((x) => x.origine === tacheId && !x.affaire))
+  );
+}
+
+/**
+ * Verse des lignes dans la base :
+ * - même tâche de la même affaire (ou même id) : la ligne est mise à jour ;
+ * - contenu identique à une ligne existante : rien n'est ajouté (pas de doublon) ;
+ * - sinon (autre affaire, copie modifiée…) : nouvelle ligne, les variantes sont toutes gardées.
+ * `copie` : les lignes viennent d'une affaire dupliquée (ne reprend jamais une ligne d'avant la v1.2.1).
+ */
+export function verser(base: BaseRetex, entrees: EntreeRetex[], copie = false): { ajoutees: number; remplacees: number; identiques: number } {
   let ajoutees = 0;
   let remplacees = 0;
+  let identiques = 0;
   for (const e of entrees) {
-    const i = base.entrees.findIndex((x) => x.id === e.id || (e.origine && x.origine === e.origine));
-    if (i >= 0) {
-      base.entrees[i] = { ...e, id: base.entrees[i].id };
-      remplacees++;
-    } else {
-      base.entrees.push(e);
-      ajoutees++;
+    let i = base.entrees.findIndex((x) => x.id === e.id);
+    if (i < 0 && e.origine && e.affaire) {
+      const l = ligneDeLaTache(base, e.origine, e.affaire, copie);
+      if (l) i = base.entrees.indexOf(l);
     }
+    const contenu = contenuLigne(e);
+    if (i >= 0) {
+      if (contenuLigne(base.entrees[i]) === contenu) {
+        // Ligne d'avant la v1.2.1 : on la rattache à l'affaire, pour que la prochaine correction la mette à jour.
+        if (!base.entrees[i].affaire && e.affaire) base.entrees[i] = { ...base.entrees[i], affaire: e.affaire };
+        identiques++;
+      } else {
+        base.entrees[i] = { ...e, id: base.entrees[i].id };
+        remplacees++;
+      }
+      continue;
+    }
+    const j = base.entrees.findIndex((x) => contenuLigne(x) === contenu);
+    if (j >= 0) {
+      identiques++;
+      continue;
+    }
+    base.entrees.push(e);
+    ajoutees++;
   }
-  return { ajoutees, remplacees };
+  return { ajoutees, remplacees, identiques };
 }
 
 // ---------- Rapprochement : machine, opération et tâche proches ----------

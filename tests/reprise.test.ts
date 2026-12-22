@@ -28,6 +28,18 @@ describe('reprise depuis la base', () => {
   });
 });
 
+describe('variantes d’une même tâche', () => {
+  it('garde toutes les variantes, la plus récente d’abord ; principales() n’en garde qu’une par tâche', async () => {
+    const { principales } = await import('../src/model/reprise');
+    const v1 = { ...e('1', 'Presse', 'Production', 'Charger', '2026-01-01'), mesures: 'Protecteur fixe' };
+    const v2 = { ...e('2', 'Presse', 'Production', 'Charger', '2026-06-01'), mesures: 'Barrage immatériel' };
+    const autre = e('3', 'Presse', 'Production', 'Décharger');
+    const l = sansDoublons([v1, autre, v2, { ...v1, id: '4' }]);
+    expect(l.map((x) => x.id)).toEqual(['2', '1', '3']);
+    expect([...principales(l)].map((x) => x.id)).toEqual(['2', '3']);
+  });
+});
+
 describe('retex entre méthodes', () => {
   it('une ligne ISO insérée dans une affaire DTE-127 ne garde que sous-ensemble, opération et tâche', async () => {
     const { nouvelleAffaire, nouvelId } = await import('../src/model/affaire');

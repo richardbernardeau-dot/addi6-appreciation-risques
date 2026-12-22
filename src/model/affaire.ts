@@ -138,8 +138,8 @@ export function aObtenir(d: { etat: string }): boolean {
 /**
  * Copie d'une affaire pour une autre machine (appareil identique) : tout le contenu est repris
  * (sous-ensembles, tâches, cotations, mesures, photos, documents), l'indice repart à A avec un
- * historique neuf, le numéro de la machine est vidé. Les tâches gardent leur identifiant : verser
- * la copie dans la base retex met à jour les mêmes lignes que l'original, sans doublon.
+ * historique neuf, le numéro de la machine est vidé. Dans la base retex, la copie a ses propres lignes :
+ * une tâche identique à l'original n'est pas versée deux fois, une tâche modifiée devient une variante.
  */
 export function dupliquerAffaire(
   a: Affaire,
@@ -150,6 +150,7 @@ export function dupliquerAffaire(
   const date = aujourdhui();
   const ancien = [a.identification.machine, a.identification.numeroMachine].filter(Boolean).join(' n° ') || 'une autre machine';
   copie.id = nouvelId();
+  copie.dupliqueeDe = a.id;
   const i = copie.identification;
   if (cible.type) i.type = cible.type;
   if (cible.client) i.client = cible.client;

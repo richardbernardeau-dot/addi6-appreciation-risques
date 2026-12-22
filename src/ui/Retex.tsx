@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { aujourdhui, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
-import { baseVide, entreeDepuisTache, mots, tacheUtile, termesSensibles, termesTrouves, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
+import { baseVide, entreeDepuisTache, estCopie, ligneDeLaTache, mots, tacheUtile, termesSensibles, termesTrouves, verser, type BaseRetex, type EntreeRetex } from '../model/retex';
 import { lireProfil } from '../model/profil';
 import { useAffaireOuverte } from '../state';
 import { chargerBase, cheminBase, choisirFichierRetex, enregistrerBase, enregistrerFichierRetex } from '../storage/retex';
@@ -52,7 +52,8 @@ export function EcranRetex() {
   }, []);
 
   const taches = sousEnsemblesOrdonnes(affaire).flatMap((se) => tachesDe(affaire, se.id).map((t) => ({ se, t })));
-  const versee = (id: string) => base?.entrees.find((e) => e.origine === id);
+  const copie = estCopie(affaire);
+  const versee = (id: string) => (base ? ligneDeLaTache(base, id, affaire.id, copie) : undefined);
   const cochesEffectives =
     coches ?? new Set(taches.filter(({ t }) => !versee(t.id) && (t.analyse.dispositifs.trim() || t.analyse.mesures.trim())).map(({ t }) => t.id));
 
@@ -87,11 +88,13 @@ export function EcranRetex() {
 
   const verserBrouillons = async (bs: EntreeRetex[]) => {
     const b = { ...base, entrees: [...base.entrees] };
-    const r = verser(b, bs);
+    const r = verser(b, bs, copie);
     await enregistrer(b);
     setBrouillons(null);
     setCoches(null);
-    afficherMessage(`Base mise à jour : ${r.ajoutees} ligne(s) ajoutée(s), ${r.remplacees} mise(s) à jour. Elles te seront proposées dans tes prochaines analyses.`);
+    afficherMessage(
+      `Base mise à jour : ${r.ajoutees} ligne(s) ajoutée(s), ${r.remplacees} mise(s) à jour${r.identiques ? `, ${r.identiques} déjà présente(s) à l’identique (pas de doublon)` : ''}. Elles te seront proposées dans tes prochaines analyses.`,
+    );
   };
 
   const valider = async () => {
@@ -138,7 +141,7 @@ export function EcranRetex() {
     if (!importees) return;
     const b = { ...base, entrees: [...base.entrees] };
     // Les blocs d'un collègue ne remplacent jamais les tiens : on retire le lien avec sa tâche d'origine.
-    const r = verser(b, importees.entrees.filter((e) => importees.coches.has(e.id)).map((e) => ({ ...e, origine: undefined })));
+    const r = verser(b, importees.entrees.filter((e) => importees.coches.has(e.id)).map((e) => ({ ...e, origine: undefined, affaire: undefined })));
     await enregistrer(b);
     setImportees(null);
     afficherMessage(`${r.ajoutees} bloc(s) importé(s) dans ta base.`);

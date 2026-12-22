@@ -15,12 +15,38 @@ describe('retour d’expérience', () => {
     expect(p.map((x) => x.entree.id)).not.toContain('2');
   });
 
-  it('un nouveau versement de la même tâche remplace l’entrée', () => {
+  it('un nouveau versement de la même tâche de la même affaire remplace l’entrée', () => {
     const b = baseVide();
-    expect(verser(b, [e('1', 'A', 'R', 'M', 't1')])).toEqual({ ajoutees: 1, remplacees: 0 });
-    expect(verser(b, [e('2', 'A modifiée', 'R', 'M', 't1')])).toEqual({ ajoutees: 0, remplacees: 1 });
+    const x = (id: string, tache: string, affaire = 'aff1') => ({ ...e(id, tache, 'REGLAGE', 'Étiqueteuse', 't1'), affaire });
+    expect(verser(b, [x('1', 'A')])).toEqual({ ajoutees: 1, remplacees: 0, identiques: 0 });
+    expect(verser(b, [x('2', 'A modifiée')])).toEqual({ ajoutees: 0, remplacees: 1, identiques: 0 });
+    expect(verser(b, [x('3', 'A modifiée')])).toEqual({ ajoutees: 0, remplacees: 0, identiques: 1 });
     expect(b.entrees).toHaveLength(1);
     expect(b.entrees[0]).toMatchObject({ id: '1', tache: 'A modifiée' });
+  });
+
+  it('copie dupliquée : identique = pas de doublon, modifiée = variante, l’original n’est jamais remplacé', () => {
+    const b = baseVide();
+    const x = (id: string, mesures: string, affaire: string) => ({ ...e(id, 'Changer la bobine', 'REGLAGE', 'Étiqueteuse', 't1'), mesures, affaire });
+    verser(b, [x('1', 'Protecteur fixe', 'appareil5')]);
+    // La copie (appareil 4) garde l'identifiant de tâche de l'original.
+    expect(verser(b, [x('2', 'Protecteur fixe', 'appareil4')], true)).toEqual({ ajoutees: 0, remplacees: 0, identiques: 1 });
+    expect(verser(b, [x('3', 'Protecteur mobile verrouillé', 'appareil4')], true)).toEqual({ ajoutees: 1, remplacees: 0, identiques: 0 });
+    expect(b.entrees.map((y) => y.mesures)).toEqual(['Protecteur fixe', 'Protecteur mobile verrouillé']);
+    // Correction de la copie : sa propre ligne est mise à jour.
+    expect(verser(b, [x('4', 'Protecteur mobile verrouillé + consignation', 'appareil4')], true)).toEqual({ ajoutees: 0, remplacees: 1, identiques: 0 });
+    // Correction de l'original : sa ligne à lui.
+    expect(verser(b, [x('5', 'Protecteur fixe soudé', 'appareil5')])).toEqual({ ajoutees: 0, remplacees: 1, identiques: 0 });
+    expect(b.entrees.map((y) => y.mesures)).toEqual(['Protecteur fixe soudé', 'Protecteur mobile verrouillé + consignation']);
+  });
+
+  it('ligne versée avant la v1.2.1 (sans affaire) : mise à jour par son affaire, jamais par une copie', () => {
+    const b = baseVide();
+    b.entrees.push({ ...e('1', 'Changer la bobine', 'REGLAGE', 'Étiqueteuse', 't1'), mesures: 'Ancienne' });
+    const x = (id: string, mesures: string, affaire: string) => ({ ...e(id, 'Changer la bobine', 'REGLAGE', 'Étiqueteuse', 't1'), mesures, affaire });
+    expect(verser(b, [x('2', 'Copie modifiée', 'copie')], true)).toEqual({ ajoutees: 1, remplacees: 0, identiques: 0 });
+    expect(verser(b, [x('3', 'Corrigée', 'original')])).toEqual({ ajoutees: 0, remplacees: 1, identiques: 0 });
+    expect(b.entrees.map((y) => [y.mesures, y.affaire])).toEqual([['Corrigée', 'original'], ['Copie modifiée', 'copie']]);
   });
 
   it('repère le nom du client ou du site dans les textes, sans accent ni casse', () => {

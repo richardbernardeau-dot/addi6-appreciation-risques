@@ -210,6 +210,8 @@ export interface Affaire {
   referentiel: Referentiel;
   /** Méthode de cotation, choisie à la création : absent = EN ISO 12100 avec PLr. */
   methode?: Methode;
+  /** Affaire d'origine quand celle-ci a été créée par « Dupliquer… ». */
+  dupliqueeDe?: Id;
   modifieLe: string;
   modifiePar: string;
 }
