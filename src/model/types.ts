@@ -152,6 +152,8 @@ export interface Identification {
   date: string;
   redacteur: string;
   revuPar: string;
+  /** Sous-dossier machine choisi au rangement (…\<client>\<machine>), vide ou absent = dossier du client. */
+  dossierMachine?: string;
 }
 
 export interface Descriptif {

@@ -133,13 +133,15 @@ export function EcranMesAffaires() {
       {rangement && (
         <DialogueRangement
           titre={rangement.titre}
-          initial={{ type: rangement.affaire.identification.type, nom: rangement.affaire.identification.client }}
+          initial={{ type: rangement.affaire.identification.type, nom: rangement.affaire.identification.client, machine: rangement.affaire.identification.machine }}
           annuler={() => setRangement(null)}
           valider={(c) => {
             const a = rangement.affaire;
             if (c) {
               a.identification.type = c.type;
               a.identification.client = c.nom;
+              a.identification.dossierMachine = c.machine;
+              if (c.machine) a.identification.machine = c.machine;
             }
             setRangement(null);
             ouvrir({ affaire: a, chemin: null });

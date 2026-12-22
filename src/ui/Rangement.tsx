@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { dossierRacine, listerDossiers } from '../storage/rangement';
+import { dossierRacine, listerDossiers, nomDossier } from '../storage/rangement';
 
 export interface ChoixRangement {
   type: 'client' | 'fournisseur';
   nom: string;
+  /** Nom de la machine (désignation et sous-dossier), vide = dossier du client. */
+  machine: string;
 }
 
 /**
@@ -23,8 +25,11 @@ export function DialogueRangement({
 }) {
   const [type, setType] = useState<'client' | 'fournisseur'>(initial?.type ?? 'client');
   const [nom, setNom] = useState(initial?.nom ?? '');
+  const [machine, setMachine] = useState(initial?.machine ?? '');
   const [existants, setExistants] = useState<string[]>([]);
+  const [machines, setMachines] = useState<string[]>([]);
   const racine = dossierRacine(type);
+  const sep = racine.includes('\\') ? '\\' : '/';
 
   useEffect(() => {
     listerDossiers(racine).then(setExistants).catch(() => setExistants([]));
@@ -33,6 +38,15 @@ export function DialogueRangement({
   // Même nom qu'un dossier existant, à la casse près : on reprend l'orthographe du dossier.
   const nomFinal = existants.find((d) => d.toLowerCase() === nom.trim().toLowerCase()) ?? nom.trim();
   const nouveau = nomFinal && racine && !existants.includes(nomFinal);
+
+  useEffect(() => {
+    const n = nomDossier(nomFinal);
+    if (!racine || !n) return setMachines([]);
+    listerDossiers(`${racine}${sep}${n}`).then(setMachines).catch(() => setMachines([]));
+  }, [racine, sep, nomFinal]);
+  const machineFinale = machines.find((d) => d.toLowerCase() === machine.trim().toLowerCase()) ?? machine.trim();
+  const dossierMachine = nomDossier(machineFinale);
+  const machineNouvelle = dossierMachine && !machines.includes(dossierMachine);
 
   return (
     <div className="voile">
@@ -54,17 +68,27 @@ export function DialogueRangement({
             ))}
           </datalist>
         </label>
+        <label className="champ">
+          <span className="champ-label">Machine (facultatif)</span>
+          <input list="machines-existantes" value={machine} onChange={(e) => setMachine(e.target.value)} placeholder="ex. BOBINEUSE N°6 ; vide = dossier du client" />
+          <datalist id="machines-existantes">
+            {machines.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+        </label>
+        {machineFinale && dossierMachine !== machineFinale && <p className="aide">Caractères interdits par Windows remplacés : dossier « {dossierMachine} ».</p>}
         <p className="aide">
           {racine
             ? nomFinal
-              ? `L'affaire sera proposée dans ${racine}\\${nomFinal}${nouveau ? ' (nouveau dossier)' : ''}.`
+              ? `L'affaire sera proposée dans ${racine}${sep}${nomDossier(nomFinal)}${dossierMachine ? `${sep}${dossierMachine}` : ''}${nouveau || machineNouvelle ? ' (dossier créé à l’enregistrement)' : ''}.`
               : `${existants.length} dossier(s) dans ${racine}.`
             : `Dossier des ${type === 'client' ? 'clients' : 'fournisseurs'} non réglé dans « Mon profil » : tu choisiras le dossier à l'enregistrement.`}
         </p>
         <div className="dialogue-actions">
           <button onClick={annuler}>Annuler</button>
           <button onClick={() => valider(null)}>Plus tard</button>
-          <button className="principal" disabled={!nomFinal} onClick={() => valider({ type, nom: nomFinal })}>
+          <button className="principal" disabled={!nomFinal} onClick={() => valider({ type, nom: nomFinal, machine: machineFinale })}>
             Valider
           </button>
         </div>

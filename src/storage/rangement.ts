@@ -26,7 +26,8 @@ export async function dossierPropose(a: Affaire): Promise<string | null> {
   if (!estTauri() || !racine || !nom) return null;
   const { invoke } = await import('@tauri-apps/api/core');
   const sep = racine.includes('\\') ? '\\' : '/';
-  const dossier = `${racine}${sep}${nom}`;
+  const machine = nomDossier(a.identification.dossierMachine ?? '');
+  const dossier = machine ? `${racine}${sep}${nom}${sep}${machine}` : `${racine}${sep}${nom}`;
   try {
     await invoke('creer_dossier', { chemin: dossier });
     return dossier;
