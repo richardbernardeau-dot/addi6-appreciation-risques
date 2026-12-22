@@ -20,13 +20,23 @@ export interface ResultatImport {
  * Retire du classeur les dessins, zones de texte et images (copie en mémoire) :
  * ExcelJS n'en a pas besoin pour lire les valeurs et échoue sur certaines formes.
  */
+/**
+ * Retire les filtres et tris enregistrés (filtre par couleur, par icône…) : ExcelJS ne les lit pas tous
+ * et ils ne servent pas à l'import. Le classeur d'origine n'est pas touché (copie en mémoire).
+ */
+function sansFiltres(xml: string): string {
+  return xml.replace(/<(autoFilter|sortState)\b[^>]*?(\/>|>[\s\S]*?<\/\1>)/g, '');
+}
+
 async function sansDessins(octets: ArrayBuffer): Promise<ArrayBuffer> {
   const { unzipSync, zipSync, strFromU8, strToU8 } = await import('fflate');
   const fichiers = unzipSync(new Uint8Array(octets));
   for (const nom of Object.keys(fichiers)) {
     if (/^xl\/(drawings|media|ctrlProps|activeX|embeddings)\//.test(nom)) delete fichiers[nom];
     else if (/^xl\/worksheets\/sheet[^/]*\.xml$/.test(nom)) {
-      fichiers[nom] = strToU8(strFromU8(fichiers[nom]).replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|controls|oleObjects)\b[^>]*?(\/>|>[\s\S]*?<\/\1>)/g, ''));
+      fichiers[nom] = strToU8(sansFiltres(strFromU8(fichiers[nom]).replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|controls|oleObjects)\b[^>]*?(\/>|>[\s\S]*?<\/\1>)/g, '')));
+    } else if (/^xl\/tables\/[^/]*\.xml$/.test(nom)) {
+      fichiers[nom] = strToU8(sansFiltres(strFromU8(fichiers[nom])));
     } else if (/^xl\/worksheets\/_rels\/.*\.rels$/.test(nom)) {
       fichiers[nom] = strToU8(strFromU8(fichiers[nom]).replace(/<Relationship\b[^>]*Type="[^"]*\/(drawing|vmlDrawing|image|ctrlProp|control|oleObject)"[^>]*\/>/g, ''));
     } else if (nom === '[Content_Types].xml') {

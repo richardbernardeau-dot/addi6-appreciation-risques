@@ -81,3 +81,23 @@ describe('référence des documents sans PL', () => {
   it('profil avec une autre référence : neutre', async () => expect(await avec({ societe: 'Y', refDocument: 'Ma ref' })).toBe('Analyse de risque guide DTE-127'));
   it('profil réglé : sa valeur', async () => expect(await avec({ refDocument: 'A', refDocumentDte: 'Ma ref DTE' })).toBe('Ma ref DTE'));
 });
+
+describe('import : filtres non gérés par ExcelJS', () => {
+  it('ignore un filtre par couleur (colorFilter) dans un tableau', { timeout: 30000 }, async () => {
+    const { default: ExcelJS } = await import('exceljs');
+    const { unzipSync, zipSync, strFromU8, strToU8 } = await import('fflate');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('PRESSE');
+    ['N°', 'MODE', 'OPERATION', 'TACHES', 'SITUATION DANGEREUSE', 'Dommage', 'EXPOSITION', 'FREQUENCE', 'GRAVITE', 'SCORE'].forEach((t, k) => (ws.getCell(6, 2 + k).value = t));
+    ws.getRow(7).values = [null, 1, 'NORMAL', 'PRODUCTION', 'Charger', 'Main', 'Pincement', 2, 2, 2];
+    ws.addTable({ name: 'T_DATA', ref: 'B10', headerRow: true, columns: [{ name: 'SOUS-ENSEMBLE', filterButton: true }, { name: 'OPERATION' }], rows: [['PRESSE', 'PRODUCTION']] });
+    const f = unzipSync(new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer));
+    const nom = Object.keys(f).find((n) => /^xl\/tables\/.*\.xml$/.test(n))!;
+    const xml = strFromU8(f[nom]).replace(/<autoFilter ref="([^"]+)"\s*(\/>|>[\s\S]*?<\/autoFilter>)/, '<autoFilter ref="$1"><filterColumn colId="0"><colorFilter dxfId="0" cellColor="0"/></filterColumn></autoFilter>');
+    expect(xml).toContain('colorFilter');
+    f[nom] = strToU8(xml);
+    const z = zipSync(f);
+    const r = await importerRev3(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer, 'filtre.xlsx', 't');
+    expect(r.nbBlocs).toBe(1);
+  });
+});
