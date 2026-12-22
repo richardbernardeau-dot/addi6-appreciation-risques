@@ -6,13 +6,17 @@ export interface Profil {
   /** Logo en data URL PNG (réduit à l'import), vide si aucun. */
   logo: string;
   redacteur: string;
+  /** Dossier où ranger les affaires clients (ex. …\CONFORMITE\1 - CLIENTS), vide si non réglé. */
+  dossierClients: string;
+  /** Dossier où ranger les affaires fournisseurs (ex. …\CONFORMITE\2 - FOURNISSEURS), vide si non réglé. */
+  dossierFournisseurs: string;
 }
 
 const CLE = 'addi6ar.profil';
 const ANCIENNE_CLE_REDACTEUR = 'addi6ar.redacteur';
 
 export function lireProfil(): Profil {
-  const vide: Profil = { societe: '', logo: '', redacteur: '' };
+  const vide: Profil = { societe: '', logo: '', redacteur: '', dossierClients: '', dossierFournisseurs: '' };
   if (typeof localStorage === 'undefined') return vide;
   try {
     const brut = localStorage.getItem(CLE);

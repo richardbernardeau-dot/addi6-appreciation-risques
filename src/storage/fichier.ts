@@ -60,7 +60,13 @@ export async function enregistrerFichier(a: Affaire, chemin: string | null, nomP
     let cible = chemin;
     if (!cible) {
       const { save } = await import('@tauri-apps/plugin-dialog');
-      cible = await save({ defaultPath: `${nomPropose}.${EXTENSION}`, filters: [{ name: 'Affaire', extensions: [EXTENSION] }] });
+      const { dossierPropose } = await import('./rangement');
+      const dossier = await dossierPropose(a);
+      const sep = dossier?.includes('\\') ? '\\' : '/';
+      cible = await save({
+        defaultPath: dossier ? `${dossier}${sep}${nomPropose}.${EXTENSION}` : `${nomPropose}.${EXTENSION}`,
+        filters: [{ name: 'Affaire', extensions: [EXTENSION] }],
+      });
       if (!cible) return null;
     }
     await invoke('ecrire_fichier', { chemin: cible, contenu: texte });

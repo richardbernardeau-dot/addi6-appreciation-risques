@@ -4,12 +4,16 @@ import { nouvelleAffaire } from '../model/affaire';
 import { useAffaire } from '../state';
 import { enregistrerProfil, lireProfil } from '../model/profil';
 import { CarteProfil } from './Profil';
+import { DialogueRangement } from './Rangement';
+import type { Affaire } from '../model/types';
 import { lireRecents, ouvrirFichier, ouvrirRecent, peutOuvrirRecents } from '../storage/fichier';
 
 
 export function EcranMesAffaires() {
   const { ouvrir, afficherMessage } = useAffaire();
   const fichierImport = useRef<HTMLInputElement>(null);
+  // Affaire en attente du choix Client / Fournisseur avant ouverture.
+  const [rangement, setRangement] = useState<{ titre: string; affaire: Affaire; message?: string } | null>(null);
   const [importEnCours, setImportEnCours] = useState(false);
 
   const importer = async (f: File) => {
@@ -18,8 +22,11 @@ export function EcranMesAffaires() {
     try {
       const { importerRev3 } = await import('../import/rev3Excel');
       const r = await importerRev3(await f.arrayBuffer(), f.name, redacteur);
-      ouvrir({ affaire: r.affaire, chemin: null });
-      afficherMessage(`${r.nbBlocs} blocs repris de « ${f.name} ». ${r.remarques.join(' ')} Enregistre l'affaire pour créer son fichier .addi6ar.`);
+      setRangement({
+        titre: `Ranger « ${r.affaire.identification.machine || f.name} »`,
+        affaire: r.affaire,
+        message: `${r.nbBlocs} blocs repris de « ${f.name} ». ${r.remarques.join(' ')} Enregistre l'affaire pour créer son fichier .addi6ar.`,
+      });
     } catch (e) {
       setErreur(`Import impossible : ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -65,7 +72,7 @@ export function EcranMesAffaires() {
             className="principal"
             onClick={() => {
               enregistrerProfil({ ...lireProfil(), redacteur });
-              ouvrir({ affaire: nouvelleAffaire(redacteur), chemin: null });
+              setRangement({ titre: 'Nouvelle affaire', affaire: nouvelleAffaire(redacteur) });
             }}
           >
             Créer
@@ -122,6 +129,24 @@ export function EcranMesAffaires() {
       )}
 
       {erreur && <p className="erreur">{erreur}</p>}
+
+      {rangement && (
+        <DialogueRangement
+          titre={rangement.titre}
+          initial={{ type: rangement.affaire.identification.type, nom: rangement.affaire.identification.client }}
+          annuler={() => setRangement(null)}
+          valider={(c) => {
+            const a = rangement.affaire;
+            if (c) {
+              a.identification.type = c.type;
+              a.identification.client = c.nom;
+            }
+            setRangement(null);
+            ouvrir({ affaire: a, chemin: null });
+            if (rangement.message) afficherMessage(rangement.message);
+          }}
+        />
+      )}
     </div>
   );
 }

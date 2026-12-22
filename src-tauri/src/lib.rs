@@ -56,6 +56,29 @@ fn archiver_fichier(chemin: String) -> Result<String, String> {
     Ok(cible.to_string_lossy().into_owned())
 }
 
+/// Sous-dossiers d'un dossier (noms seulement, triés) ; liste vide si le dossier n'existe pas.
+#[tauri::command]
+fn lister_dossiers(chemin: String) -> Result<Vec<String>, String> {
+    let d = Path::new(&chemin);
+    if !d.is_dir() {
+        return Ok(vec![]);
+    }
+    let mut noms: Vec<String> = fs::read_dir(d)
+        .map_err(|e| format!("Lecture du dossier impossible : {e}"))?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().to_str().map(|s| s.to_string()))
+        .collect();
+    noms.sort_by_key(|n| n.to_lowercase());
+    Ok(noms)
+}
+
+/// Crée un dossier (et ses parents) s'il n'existe pas.
+#[tauri::command]
+fn creer_dossier(chemin: String) -> Result<(), String> {
+    fs::create_dir_all(&chemin).map_err(|e| format!("Création du dossier {chemin} impossible : {e}"))
+}
+
 // Base de retour d'expérience : retex.json dans le dossier de données de l'appli
 // (%APPDATA%\fr.addi6.appreciation-risques), que les mises à jour ne touchent pas.
 fn fichier_retex(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -102,7 +125,9 @@ pub fn run() {
             archiver_fichier,
             chemin_base_retex,
             lire_base_retex,
-            ecrire_base_retex
+            ecrire_base_retex,
+            lister_dossiers,
+            creer_dossier
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'appli");

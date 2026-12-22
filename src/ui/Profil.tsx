@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { enregistrerProfil, logoDepuisFichier, lireProfil, type Profil } from '../model/profil';
+import { choisirDossier } from '../storage/rangement';
+import { peutOuvrirRecents } from '../storage/fichier';
 
 /** Carte « Mon profil » de la page d'accueil : société, logo et rédacteur de ce poste. */
 export function CarteProfil({ onChange }: { onChange: (p: Profil) => void }) {
@@ -56,6 +58,31 @@ export function CarteProfil({ onChange }: { onChange: (p: Profil) => void }) {
           </div>
         </div>
       </div>
+      {peutOuvrirRecents() && (
+        <div className="profil-grille profil-dossiers">
+          {(
+            [
+              ['dossierClients', 'Dossier des affaires clients', 'ex. …\\CONFORMITE\\1 - CLIENTS'],
+              ['dossierFournisseurs', 'Dossier des affaires fournisseurs', 'ex. …\\CONFORMITE\\2 - FOURNISSEURS'],
+            ] as const
+          ).map(([cle, label, exemple]) => (
+            <div key={cle} className="champ">
+              <span className="champ-label">{label}</span>
+              <div className="profil-logo">
+                <span className={profil[cle] ? 'chemin-dossier' : 'aide'}>{profil[cle] || exemple}</span>
+                <button
+                  onClick={async () => {
+                    const d = await choisirDossier(profil[cle]);
+                    if (d) maj({ ...profil, [cle]: d });
+                  }}
+                >
+                  Choisir…
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {erreur && <p className="erreur">{erreur}</p>}
     </div>
   );
