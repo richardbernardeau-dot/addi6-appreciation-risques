@@ -1,6 +1,6 @@
 [package]
 name = "addi6-appreciation-risques"
-version = "0.5.2"
+version = "0.5.3"
 description = "Appréciation des risques EN ISO 12100 - ADDI6"
 edition = "2021"
 

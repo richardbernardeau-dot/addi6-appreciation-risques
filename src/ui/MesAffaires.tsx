@@ -5,6 +5,7 @@ import { useAffaire } from '../state';
 import { enregistrerProfil, lireProfil } from '../model/profil';
 import { CarteProfil } from './Profil';
 import { DialogueRangement } from './Rangement';
+import { creerDossierAffaire } from '../storage/rangement';
 import type { Affaire } from '../model/types';
 import { lireRecents, ouvrirFichier, ouvrirRecent, peutOuvrirRecents } from '../storage/fichier';
 
@@ -143,9 +144,19 @@ export function EcranMesAffaires() {
               a.identification.dossierMachine = c.machine;
               if (c.machine) a.identification.machine = c.machine;
             }
+            const message = rangement.message;
             setRangement(null);
             ouvrir({ affaire: a, chemin: null });
-            if (rangement.message) afficherMessage(rangement.message);
+            if (!c) {
+              if (message) afficherMessage(message);
+              return;
+            }
+            // Le dossier est créé tout de suite ; « Enregistrer » s'y ouvrira.
+            void creerDossierAffaire(a).then((r) =>
+              afficherMessage(
+                `${'dossier' in r ? `Dossier prêt : ${r.dossier}. « Enregistrer » s'y ouvrira.` : r.erreur}${message ? ` — ${message}` : ''}`,
+              ),
+            );
           }}
         />
       )}

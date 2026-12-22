@@ -3,7 +3,7 @@ import { useAffaireOuverte } from '../state';
 import { Aide, Champ, Choix, DateChamp, Section, Texte } from './champs';
 
 export function EcranPageAccueil() {
-  const { affaire, modifier } = useAffaireOuverte();
+  const { affaire, modifier, chemin, enregistrer } = useAffaireOuverte();
   const i = affaire.identification;
   const maj = <K extends keyof Identification>(k: K) => (v: Identification[K]) =>
     modifier((a) => {
@@ -28,6 +28,17 @@ export function EcranPageAccueil() {
           </Champ>
           <Champ label={i.type === 'client' ? 'Client' : 'Fournisseur'}>
             <Texte valeur={i.client} onChange={maj('client')} />
+          </Champ>
+          <Champ label="Sous-dossier machine (rangement)">
+            <Texte valeur={i.dossierMachine ?? ''} onChange={maj('dossierMachine')} placeholder="vide = dossier du client" />
+          </Champ>
+          <Champ label="Rangement du fichier">
+            <button
+              title="Crée le dossier client / fournisseur (et machine) s'il manque, puis ouvre « Enregistrer sous » dedans"
+              onClick={() => void enregistrer(true)}
+            >
+              {chemin ? 'Ranger dans le dossier client / fournisseur…' : 'Créer le dossier et enregistrer…'}
+            </button>
           </Champ>
           <Champ label="Fabricant">
             <Texte valeur={i.fabricant} onChange={maj('fabricant')} />

@@ -11,6 +11,7 @@ import {
   sauvegardeAuto,
   type FichierOuvert,
 } from './storage/fichier';
+import { estTauri } from './storage/fichier';
 
 interface EtatAffaire {
   affaire: Affaire | null;
@@ -93,9 +94,13 @@ export function FournisseurAffaire({ children }: { children: ReactNode }) {
         if (c) {
           setChemin(c);
           ajouterRecent({ chemin: c, titre: titreAffaire(affaire), date: aujourdhui() });
-        }
-        setModifie(false);
-        afficherMessage(c ? `Enregistré : ${c}` : 'Fichier téléchargé');
+          setModifie(false);
+          const { derniereErreurRangement } = await import('./storage/rangement');
+          afficherMessage(`Enregistré : ${c}${sous || !chemin ? (derniereErreurRangement ? ` — ${derniereErreurRangement}` : '') : ''}`);
+        } else if (!estTauri()) {
+          setModifie(false);
+          afficherMessage('Fichier téléchargé');
+        } else afficherMessage('Enregistrement annulé : rien n’a été écrit.');
       } catch (e) {
         afficherMessage(`Erreur à l'enregistrement : ${String(e)}`);
       }
