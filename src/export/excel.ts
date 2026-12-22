@@ -8,7 +8,7 @@ import type { Affaire, NiveauRisque } from '../model/types';
 import { COLONNES, LIMITES } from '../ui/Descriptif';
 import { logoDuProfil, tailleLogo, versBase64 } from './commun';
 import { lireProfil } from '../model/profil';
-import { blocsDe, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
+import { blocsDe, legendePhoto, photosNumerotees, couleurCritere, dateFr, ETATS_DOC, ETATS_MACHINE, ou, texteSur, tousLesBlocs, type BlocExport } from './donnees';
 
 const ROUGE = 'FFC8102E';
 const GRIS_FONCE = 'FF595959';
@@ -212,12 +212,12 @@ const LARGEURS_SE = [5, 20, 5, 28, 11, 15, 9, 8, 13, 6, 62, 7, 30, 24, 50, 46, 1
 const NB_LIGNES_BLOC = 11; // 8 critères + somme P + HRN + niveau
 
 /** Photos du bloc sur une ligne sous le bloc, à partir de la colonne D. Retourne le nombre de lignes utilisées. */
-function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number): number {
+function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number, numeros: Map<string, number>): number {
   const photos = b.tache.analyse.photos ?? [];
   if (!photos.length) return 0;
-  const HAUT = 150; // pixels à l'écran
+  const HAUT = 90; // miniature (pixels à l'écran) ; la photo en grand est dans l'onglet Photos
   ws.getRow(r).height = HAUT * 0.75 + 18;
-  ecrire(ws, `A${r}:C${r}`, `PHOTOS (${photos.length})`, { ...entete, align: CENTRE });
+  ecrire(ws, `A${r}:C${r}`, `PHOTOS (${photos.length})\nen grand : onglet Photos`, { ...entete, align: CENTRE });
   // Position horizontale en pixels : largeur de colonne Excel × 7 environ.
   const largeursPx = LARGEURS_SE.map((l) => l * 7 + 5);
   let x = 6;
@@ -237,7 +237,7 @@ function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number): num
     x += l + 10;
     col = 3;
   }
-  const legendes = photos.map((p, i) => `${i + 1}. ${p.legende.trim() || 'Photo'}`).join('   ·   ');
+  const legendes = photos.map((p) => `Photo ${numeros.get(p.id) ?? '?'}${p.legende.trim() ? ` : ${p.legende.trim()}` : ''}`).join('   ·   ');
   ws.getCell(`A${r + 1}`).value = legendes;
   ws.getCell(`A${r + 1}`).font = { italic: true, size: 9 };
   return 2;
@@ -322,7 +322,7 @@ function blocExcel(ws: Worksheet, b: BlocExport, r0: number) {
   ecrire(ws, `R${rf}:S${rf}`, b.residuel.niveau?.libelle ?? 'À coter', styleNiveau(b.residuel.niveau, 12));
 }
 
-function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: string, blocs: BlocExport[]) {
+function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: string, blocs: BlocExport[], numeros: Map<string, number>) {
   const ws = wb.addWorksheet(nomOnglet);
   miseEnPage(ws);
   largeurs(ws, LARGEURS_SE);
@@ -339,7 +339,7 @@ function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: 
   for (const b of blocs) {
     blocExcel(ws, b, r);
     r += NB_LIGNES_BLOC + 1;
-    r += photosExcel(wb, ws, b, r) + 1;
+    r += photosExcel(wb, ws, b, r, numeros) + 1;
   }
 }
 
@@ -434,6 +434,26 @@ function documents(wb: Workbook, a: Affaire) {
 }
 
 /** Nom d'onglet Excel valide et unique (31 caractères, sans : \ / ? * [ ]). */
+/** Onglet « Photos » : chaque photo en grand, avec numéro, sous-ensemble, tâche et légende. */
+function annexePhotos(wb: Workbook, a: Affaire) {
+  const photos = photosNumerotees(a);
+  if (!photos.length) return;
+  const ws = wb.addWorksheet('Photos');
+  miseEnPage(ws);
+  largeurs(ws, [150]);
+  ecrire(ws, 'A1', 'ANNEXE – PHOTOS', { font: { bold: true, size: 20 }, bord: false });
+  const HAUT = 520; // pixels
+  let r = 3;
+  for (const p of photos) {
+    ecrire(ws, `A${r}`, legendePhoto(p), { font: { bold: true, size: 11 }, fill: GRIS_CLAIR });
+    const k = Math.min(HAUT / p.photo.hauteur, 1040 / p.photo.largeur);
+    ws.getRow(r + 1).height = Math.round(p.photo.hauteur * k * 0.75) + 8;
+    const id = wb.addImage({ base64: p.photo.image, extension: 'jpeg' });
+    ws.addImage(id, { tl: { col: 0.02, row: r + 0.03 }, ext: { width: Math.round(p.photo.largeur * k), height: Math.round(p.photo.hauteur * k) } });
+    r += 3;
+  }
+}
+
 function nomOnglet(nom: string, pris: Set<string>): string {
   const base = (nom.replace(/[:\\/?*[\]]/g, '-').trim() || 'Sous-ensemble').slice(0, 31);
   let n = base;
@@ -453,11 +473,14 @@ export async function genererExcel(a: Affaire): Promise<string> {
   descriptif(wb, a);
   synthese(wb, a);
   const pris = new Set(['page accueil', 'descriptif', 'synthèse risques', 'reference tables', 'matrice er', 'data', 'documents manquants']);
-  for (const se of sousEnsemblesOrdonnes(a)) ongletSousEnsemble(wb, a, se.nom, nomOnglet(se.nom, pris), blocsDe(a, se));
+  const numeros = new Map(photosNumerotees(a).map((p) => [p.photo.id, p.numero]));
+  pris.add('photos');
+  for (const se of sousEnsemblesOrdonnes(a)) ongletSousEnsemble(wb, a, se.nom, nomOnglet(se.nom, pris), blocsDe(a, se), numeros);
   referenceTables(wb, a);
   matriceER(wb, a);
   data(wb, a);
   documents(wb, a);
+  annexePhotos(wb, a);
   const buf = await wb.xlsx.writeBuffer();
   return versBase64(new Uint8Array(buf as ArrayBuffer));
 }

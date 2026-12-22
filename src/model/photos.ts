@@ -1,8 +1,8 @@
 import type { Affaire, Photo } from './types';
 
 /** Côté le plus long d'une photo après réduction (pixels) et qualité JPEG. */
-export const COTE_MAX = 1280;
-export const QUALITE = 0.72;
+export const COTE_MAX = 1600;
+export const QUALITE = 0.75;
 
 /** Poids approximatif (octets) d'une image en data URL base64. */
 export function poidsImage(dataUrl: string): number {
@@ -24,7 +24,7 @@ export function poidsLisible(octets: number): string {
   return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
 }
 
-/** Réduit une image (fichier ou presse-papiers) : côté max 1280 px, JPEG 72 %, orientation de l'appareil respectée. */
+/** Réduit une image (fichier ou presse-papiers) : côté max 1600 px, JPEG 75 %, orientation de l'appareil respectée. */
 export async function photoDepuisFichier(fichier: Blob, legende = ''): Promise<Photo> {
   const bitmap = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
   const k = Math.min(1, COTE_MAX / Math.max(bitmap.width, bitmap.height));

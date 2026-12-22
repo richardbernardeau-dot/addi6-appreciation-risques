@@ -2,7 +2,7 @@
 import { aObtenir, nomDansData, numerotation, sousEnsemblesOrdonnes, tachesDe } from '../model/affaire';
 import { calculer, type ResultatCotation } from '../model/cotation';
 import { libelleComplet } from '../model/libelles';
-import type { Affaire, Cotation, DocumentManquant, OptionCotation, SousEnsemble, Tache } from '../model/types';
+import type { Affaire, Cotation, DocumentManquant, OptionCotation, Photo, SousEnsemble, Tache } from '../model/types';
 
 export interface LigneCritere {
   /** « Gravité », « Fréquence », nom du facteur, « Exposition ». */
@@ -120,4 +120,24 @@ export function couleurCritere(code: string): string | null {
   if (/^[SFP]1$/.test(code) || code === 'B') return JAUNE_CRITERE;
   if (/^[SFP]2$/.test(code) || code === 'C') return ROUGE_CRITERE;
   return null;
+}
+
+export interface PhotoExport {
+  numero: number;
+  photo: Photo;
+  bloc: BlocExport;
+}
+
+/** Toutes les photos de l'affaire, numérotées dans l'ordre des blocs (Photo 1, 2…). */
+export function photosNumerotees(a: Affaire): PhotoExport[] {
+  const res: PhotoExport[] = [];
+  for (const bloc of tousLesBlocs(a)) for (const photo of bloc.tache.analyse.photos ?? []) res.push({ numero: res.length + 1, photo, bloc });
+  return res;
+}
+
+/** « Photo 3 – LASER – Opération 1 · Tâche 2 : Régler la cellule – légende » */
+export function legendePhoto(p: PhotoExport): string {
+  const b = p.bloc;
+  const t = `Opération ${b.numOperation} · Tâche ${b.numTache} : ${b.tache.libelle || '?'}`;
+  return [`Photo ${p.numero}`, b.se.autresRisques ? 'AUTRES RISQUES' : b.se.nom, t, p.photo.legende.trim()].filter(Boolean).join(' – ');
 }

@@ -5,7 +5,7 @@ import { useAffaireOuverte } from '../state';
 
 /**
  * Photos d'un bloc : ajout par fichier, glisser-déposer ou Ctrl+V. Chaque photo est réduite
- * (1280 px, JPEG) pour garder un fichier d'affaire et des exports légers.
+ * (1600 px, JPEG) pour garder un fichier d'affaire et des exports légers.
  */
 export function PhotosBloc({ an, maj }: { an: Analyse; maj: (fn: (an: Analyse) => void) => void }) {
   const { afficherMessage } = useAffaireOuverte();
