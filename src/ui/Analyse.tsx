@@ -7,6 +7,7 @@ import type { Analyse, Cotation, Referentiel } from '../model/types';
 import { useAffaireOuverte } from '../state';
 import { Aide, ChoixCotation, Pastille, Section, Zone } from './champs';
 import { useBaseRetex } from './Retex';
+import { PhotosBloc } from './Photos';
 import { SuggestionsRetex } from './SuggestionsRetex';
 
 export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId: string; tacheInitiale?: string }) {
@@ -150,6 +151,7 @@ export function EcranAnalyse({ sousEnsembleId, tacheInitiale }: { sousEnsembleId
           </label>
           <EvenementsRedoutes an={an} maj={maj} />
         </div>
+        <PhotosBloc key={`photos-${tache.id}`} an={an} maj={maj} />
 
         <div className="cotations">
           <CarteCotation

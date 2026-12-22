@@ -211,6 +211,38 @@ function synthese(wb: Workbook, a: Affaire) {
 const LARGEURS_SE = [5, 20, 5, 28, 11, 15, 9, 8, 13, 6, 62, 7, 30, 24, 50, 46, 14, 46, 8];
 const NB_LIGNES_BLOC = 11; // 8 critères + somme P + HRN + niveau
 
+/** Photos du bloc sur une ligne sous le bloc, à partir de la colonne D. Retourne le nombre de lignes utilisées. */
+function photosExcel(wb: Workbook, ws: Worksheet, b: BlocExport, r: number): number {
+  const photos = b.tache.analyse.photos ?? [];
+  if (!photos.length) return 0;
+  const HAUT = 150; // pixels à l'écran
+  ws.getRow(r).height = HAUT * 0.75 + 18;
+  ecrire(ws, `A${r}:C${r}`, `PHOTOS (${photos.length})`, { ...entete, align: CENTRE });
+  // Position horizontale en pixels : largeur de colonne Excel × 7 environ.
+  const largeursPx = LARGEURS_SE.map((l) => l * 7 + 5);
+  let x = 6;
+  let col = 3; // colonne D (index 3)
+  for (const ph of photos) {
+    const k = HAUT / ph.hauteur;
+    const l = Math.round(ph.largeur * k);
+    // Convertit la position x (pixels depuis le début de la colonne D) en colonne + fraction.
+    let c = col;
+    let reste = x;
+    while (c < largeursPx.length - 1 && reste >= largeursPx[c]) {
+      reste -= largeursPx[c];
+      c++;
+    }
+    const id = wb.addImage({ base64: ph.image, extension: 'jpeg' });
+    ws.addImage(id, { tl: { col: c + reste / largeursPx[c], row: r - 1 + 0.05 }, ext: { width: l, height: HAUT } });
+    x += l + 10;
+    col = 3;
+  }
+  const legendes = photos.map((p, i) => `${i + 1}. ${p.legende.trim() || 'Photo'}`).join('   ·   ');
+  ws.getCell(`A${r + 1}`).value = legendes;
+  ws.getCell(`A${r + 1}`).font = { italic: true, size: 9 };
+  return 2;
+}
+
 function blocExcel(ws: Worksheet, b: BlocExport, r0: number) {
   const an = b.tache.analyse;
   const r1 = r0 + 1;
@@ -306,7 +338,8 @@ function ongletSousEnsemble(wb: Workbook, a: Affaire, seNom: string, nomOnglet: 
   if (!blocs.length) ecrire(ws, `B${r}:K${r}`, 'Aucune tâche dans ce sous-ensemble.', { font: { italic: true }, bord: false });
   for (const b of blocs) {
     blocExcel(ws, b, r);
-    r += NB_LIGNES_BLOC + 2;
+    r += NB_LIGNES_BLOC + 1;
+    r += photosExcel(wb, ws, b, r) + 1;
   }
 }
 

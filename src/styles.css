@@ -255,3 +255,15 @@ button.principal { color: #fff; }
 .details-avance { margin-top: 10px; }
 .details-avance summary { cursor: pointer; color: var(--titre); font-weight: 600; margin-bottom: 8px; }
 .bouton-base { margin-top: 10px; width: 100%; }
+.photos { border: 1px dashed var(--bord); border-radius: 10px; padding: 10px 12px; margin-top: 14px; outline: none; }
+.photos:focus { border-color: var(--bleu); }
+.photos.survol { border-color: var(--bleu); background: var(--bleu-clair); }
+.photos-tete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.photos-liste { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.photo { margin: 0; width: 200px; display: flex; flex-direction: column; gap: 4px; }
+.photo img { width: 200px; height: 140px; object-fit: cover; border-radius: 6px; cursor: zoom-in; border: 1px solid var(--bord); }
+.photo input { font-size: 12px; }
+.photo-actions { display: flex; align-items: center; justify-content: space-between; }
+.photo-grande { margin: 0; max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.photo-grande img { max-width: 92vw; max-height: 84vh; border-radius: 6px; }
+.photo-grande figcaption { color: #fff; }

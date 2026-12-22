@@ -314,6 +314,12 @@ function resultat(r: ResultatCotation, plBrut: string | null, sil: string | null
   };
 }
 
+function paquets<T>(liste: T[], n: number): T[][] {
+  const res: T[][] = [];
+  for (let i = 0; i < liste.length; i += n) res.push(liste.slice(i, i + n));
+  return res;
+}
+
 function bloc(b: BlocExport): Content {
   const an = b.tache.analyse;
   const texte = (t: string, sol: string): Content[] => {
@@ -336,6 +342,31 @@ function bloc(b: BlocExport): Content {
   const colRes: Content[] = residuelCote
     ? [tableCriteres(b.criteresResiduel, false), resultat(b.residuel, b.brut.pl, b.brut.sil, '')]
     : [{ text: 'Risque résiduel à coter', italics: true, color: '#9a3412', margin: [0, 4, 0, 0] }];
+
+  const photos = an.photos ?? [];
+  const lignePhotos: TableCell[][] = photos.length
+    ? [
+        [
+          {
+            colSpan: 7,
+            stack: [
+              { text: `PHOTOS (${photos.length})`, bold: true, color: ROUGE, fontSize: 7.5, margin: [0, 0, 0, 3] },
+              ...paquets(photos, 6).map((rang) => ({
+                columns: rang.map((ph, k) => ({
+                  width: 'auto',
+                  stack: [
+                    { image: ph.image, fit: [175, 130] },
+                    { text: ph.legende.trim() || `Photo ${photos.indexOf(ph) + 1}`, fontSize: 7, italics: true, color: GRIS_FONCE, margin: [0, 2, 0, 0] },
+                  ],
+                  margin: [0, 0, k === rang.length - 1 ? 0 : 8, 4],
+                })),
+              })),
+            ],
+          } as TableCell,
+          ...Array.from({ length: 6 }, () => ({}) as TableCell),
+        ],
+      ]
+    : [];
 
   return {
     table: {
@@ -361,6 +392,7 @@ function bloc(b: BlocExport): Content {
           { stack: texte(an.mesures, an.solutionMesures) },
           { stack: colRes },
         ],
+        ...lignePhotos,
       ],
     },
     layout: grille,

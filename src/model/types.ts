@@ -89,6 +89,18 @@ export interface Analyse {
   mesures: string;
   solutionMesures: string;
   apres: Cotation;
+  /** Photos du bloc, réduites à l'ajout (JPEG en data URL). Absent dans les fichiers anciens. */
+  photos?: Photo[];
+}
+
+/** Photo d'un bloc d'analyse. Jamais versée dans la base de retour d'expérience. */
+export interface Photo {
+  id: Id;
+  /** data:image/jpeg;base64,… */
+  image: string;
+  largeur: number;
+  hauteur: number;
+  legende: string;
 }
 
 /** Une ligne de DATA : sous-ensemble, opération, tâche, commentaire, et son bloc d'analyse. */
