@@ -51,7 +51,7 @@ export function App() {
         <div className="barre-titre">
           <strong>{titreAffaire(affaire)}</strong>
           <span className="barre-sous">
-            Indice {affaire.identification.indice} · {chemin ?? 'pas encore enregistrée'}
+            Indice {affaire.identification.indice} · {chemin ?? 'pas encore enregistrée'} · appli v{__VERSION__}
           </span>
         </div>
         <div className="barre-actions">

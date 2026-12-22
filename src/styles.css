@@ -246,3 +246,4 @@ button.principal { color: #fff; }
 .chemin-dossier { font-size: 12px; word-break: break-all; }
 .choix-type { display: flex; gap: 20px; }
 .choix-type label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.version { margin-top: -10px; }
